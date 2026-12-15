@@ -1,0 +1,32 @@
+name: Build Windows Desktop
+
+on:
+  workflow_dispatch: # Permite lanzarlo manualmente con un botón
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Crear archivo .env para el bundle
+        run: |
+          "TURSO_URL=${{ secrets.TURSO_URL }}" | Out-File -FilePath .env -Encoding utf8
+          "TURSO_TOKEN=${{ secrets.TURSO_TOKEN }}" | Out-File -FilePath .env -Append -Encoding utf8
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Instalar dependencias y compilar
+        run: |
+          flutter pub get
+          flutter build windows --release
+
+      - name: Empaquetar ejecutable listo para usar
+        uses: actions/upload-artifact@v4
+        with:
+          name: Inventario-AAA-Windows
+          path: build/windows/x64/runner/Release/
