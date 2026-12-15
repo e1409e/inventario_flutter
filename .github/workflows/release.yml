@@ -1,0 +1,186 @@
+name: Publicar Release Multiplataforma
+
+on:
+  push:
+    tags:
+      - 'v*' # Se dispara automáticamente al subir un tag como v1.1.0
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión del Release (ej. v1.1.0)'
+        required: true
+        default: 'v1.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  # 1. COMPILAR WINDOWS (.zip)
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar .env
+        run: |
+          "TURSO_URL=${{ secrets.TURSO_URL }}" | Out-File -FilePath .env -Encoding utf8
+          "TURSO_TOKEN=${{ secrets.TURSO_TOKEN }}" | Out-File -FilePath .env -Append -Encoding utf8
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - run: |
+          flutter pub get
+          flutter build windows --release
+      - name: Comprimir bundle Windows
+        run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath Inventario-AAA-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: Inventario-AAA-Windows-x64.zip
+
+  # 2. COMPILAR ANDROID (.apk)
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar .env
+        run: |
+          printf "TURSO_URL=%s\nTURSO_TOKEN=%s\n" "${{ secrets.TURSO_URL }}" "${{ secrets.TURSO_TOKEN }}" > .env
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - run: |
+          flutter pub get
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk Inventario-AAA-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: Inventario-AAA-Android.apk
+
+  # 3. COMPILAR LINUX (AppImage portable + Paquete con instalador)
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar dependencias de compilación Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libfuse2
+      - name: Generar .env
+        run: |
+          printf "TURSO_URL=%s\nTURSO_TOKEN=%s\n" "${{ secrets.TURSO_URL }}" "${{ secrets.TURSO_TOKEN }}" > .env
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - run: |
+          flutter pub get
+          flutter build linux --release
+
+      - name: Empaquetar AppImage y Tarball con instalador
+        run: |
+          # --- A. Crear paquete instalable (.tar.gz + install.sh) ---
+          mkdir -p linux_installer/bundle
+          cp -r build/linux/x64/release/bundle/* linux_installer/bundle/
+          # Toma el ícono desde Android mipmap como respaldo si no hay uno en assets
+          ICON_SRC=$(find android/app/src/main/res -name "ic_launcher.png" | sort -r | head -n 1)
+          cp "$ICON_SRC" linux_installer/icon.png
+
+          cat << 'EOF' > linux_installer/install.sh
+          #!/bin/bash
+          set -e
+          APP_DIR="$HOME/.local/opt/inventario_aaa"
+          DESKTOP_FILE="$HOME/.local/share/applications/inventario-aaa.desktop"
+          SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+          mkdir -p "$APP_DIR" "$HOME/.local/share/applications"
+          rm -rf "$APP_DIR"/*
+          cp -r "$SCRIPT_DIR/bundle/"* "$APP_DIR/"
+          cp "$SCRIPT_DIR/icon.png" "$APP_DIR/app_icon.png"
+
+          cat > "$DESKTOP_FILE" <<EOT
+          [Desktop Entry]
+          Version=1.0
+          Type=Application
+          Name=Inventario AAA
+          Comment=Sistema de Inventario - Triple AAA
+          Exec=$APP_DIR/inventario_pro
+          Path=$APP_DIR
+          Icon=$APP_DIR/app_icon.png
+          Terminal=false
+          Categories=Office;Utility;
+          StartupWMClass=inventario_pro
+          EOT
+
+          chmod +x "$DESKTOP_FILE"
+          update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+          echo "Instalación completada. Busca 'Inventario AAA' en tu menú de aplicaciones."
+          EOF
+          chmod +x linux_installer/install.sh
+          tar -czf Inventario-AAA-Linux-Installer.tar.gz -C linux_installer .
+
+          # --- B. Crear AppImage universal ---
+          mkdir -p AppDir/usr/bin
+          cp -r build/linux/x64/release/bundle/* AppDir/usr/bin/
+          cp "$ICON_SRC" AppDir/inventario_pro.png
+          cat << 'EOF' > AppDir/inventario_pro.desktop
+          [Desktop Entry]
+          Type=Application
+          Name=Inventario AAA
+          Exec=inventario_pro
+          Icon=inventario_pro
+          Categories=Office;
+          EOF
+          cat << 'EOF' > AppDir/AppRun
+          #!/bin/bash
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          export LD_LIBRARY_PATH="$HERE/usr/bin/lib:$LD_LIBRARY_PATH"
+          exec "$HERE/usr/bin/inventario_pro" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run AppDir Inventario-AAA-Linux-x86_64.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: |
+            Inventario-AAA-Linux-x86_64.AppImage
+            Inventario-AAA-Linux-Installer.tar.gz
+
+  # 4. PUBLICAR TODO EN GITHUB RELEASES
+  publish-release:
+    needs: [build-windows, build-android, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Determinar etiqueta de versión
+        id: tag
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            echo "name=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          else
+            echo "name=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Crear GitHub Release y adjuntar binarios
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: "Inventario AAA ${{ steps.tag.outputs.name }}"
+          body: |
+            ### Descargas disponibles
+            - **Android:** `Inventario-AAA-Android.apk`
+            - **Windows (64-bit):** `Inventario-AAA-Windows-x64.zip` (descomprimir y ejecutar `inventario_pro.exe`)
+            - **Linux Portable:** `Inventario-AAA-Linux-x86_64.AppImage` (`chmod +x` y ejecutar)
+            - **Linux Instalador (Menú/Barra):** `Inventario-AAA-Linux-Installer.tar.gz` (extraer y ejecutar `./install.sh`)
+          files: release-files/*
