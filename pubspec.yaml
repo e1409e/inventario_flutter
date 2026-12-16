@@ -1,7 +1,7 @@
 name: inventario_pro
 description: "Sistema multiplataforma de gestión de inventario y auditoría para Triple AAA Food Distribution."
 publish_to: 'none'
-version: 1.1.0+2
+version: 1.1.0+1
 
 environment:
   sdk: ^3.11.5

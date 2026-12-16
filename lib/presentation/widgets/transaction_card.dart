@@ -11,7 +11,9 @@ class TransactionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isInbound = transaction.type == TransactionType.inbound;
-    final Color accentColor = isInbound ? Colors.greenAccent : Colors.orangeAccent;
+    final Color accentColor = isInbound
+        ? Colors.greenAccent
+        : Colors.orangeAccent;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -29,17 +31,30 @@ class TransactionCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(isInbound ? Icons.add_box : Icons.unarchive, color: accentColor, size: 16),
+                  Icon(
+                    isInbound ? Icons.add_box : Icons.unarchive,
+                    color: accentColor,
+                    size: 16,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     isInbound ? "ENTRADA" : "SALIDA",
-                    style: TextStyle(color: accentColor, fontWeight: FontWeight.bold, fontSize: 10, letterSpacing: 1),
+                    style: TextStyle(
+                      color: accentColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                      letterSpacing: 1,
+                    ),
                   ),
                 ],
               ),
               Text(
                 DateFormat('HH:mm | dd/MM/yy').format(transaction.timestamp),
-                style: const TextStyle(fontSize: 10, color: Colors.white38, fontFamily: 'monospace'),
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: Colors.white38,
+                  fontFamily: 'monospace',
+                ),
               ),
             ],
           ),
@@ -51,7 +66,10 @@ class TransactionCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             "${transaction.items.length} productos afectados",
-            style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.5)),
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.white.withValues(alpha: 0.5),
+            ),
           ),
         ],
       ),

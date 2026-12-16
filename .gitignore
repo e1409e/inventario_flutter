@@ -44,3 +44,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# release
+
+*.apk
+*.AppImage
+*.tar.gz
+*.zip
+*.db
+*.sqlite

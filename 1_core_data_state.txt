@@ -1,0 +1,2090 @@
+==> lib/core/entities/inventory_transaction.dart <==
+import 'transaction_item.dart';
+
+/// Define la dirección del flujo de mercancía en el almacén.
+enum TransactionType { inbound, outbound }
+
+/// Catálogo centralizado de motivos operativos para clasificar movimientos.
+class TransactionCategories {
+  static const String defaultCategory = 'Sin Definir';
+
+  /// Categorías válidas para salidas de almacén ([TransactionType.outbound]).
+  static const List<String> outboundCategories = [
+    'Facturas',
+    'Tienda',
+    'Deposito 2',
+    'Averia',
+    'Ajuste de inventario',
+    'Prestamo',
+    'Sin Definir',
+  ];
+
+  /// Categorías válidas para entradas de almacén ([TransactionType.inbound]).
+  static const List<String> inboundCategories = [
+    'Entrega',
+    'Devolucion',
+    'Traslado',
+    'Prestadas',
+    'Sin Definir',
+  ];
+
+  /// Retorna la lista de categorías correspondiente al [type] especificado.
+  static List<String> forType(TransactionType type) {
+    return type == TransactionType.inbound
+        ? inboundCategories
+        : outboundCategories;
+  }
+}
+
+/// Representa un movimiento de inventario (entrada o salida) con su detalle.
+class InventoryTransaction {
+  /// Identificador único de la transacción (UUID v4).
+  final String id;
+
+  /// Fecha y hora contable del movimiento.
+  final DateTime timestamp;
+
+  /// Tipo de operación (entrada o salida).
+  final TransactionType type;
+
+  /// Categoría operativa del movimiento.
+  final String category;
+
+  /// Nota u observación adicional asociada al registro.
+  final String description;
+
+  /// Lista de productos y cantidades involucradas en la operación.
+  final List<TransactionItem> items;
+
+  /// Indica si el registro se encuentra respaldado en la nube.
+  final bool isSynced;
+
+  /// Identificador opcional del operador responsable (auditoría).
+  final String? userId;
+
+  const InventoryTransaction({
+    required this.id,
+    required this.timestamp,
+    required this.type,
+    this.category = TransactionCategories.defaultCategory,
+    required this.description,
+    required this.items,
+    this.isSynced = true,
+    this.userId,
+  });
+
+  /// Verifica si un producto específico forma parte de esta transacción.
+  bool containsProduct(String productId) {
+    return items.any((item) => item.productId == productId);
+  }
+
+  /// Crea una copia de la transacción actualizando las propiedades indicadas.
+  InventoryTransaction copyWith({bool? isSynced, String? category}) {
+    return InventoryTransaction(
+      id: id,
+      timestamp: timestamp,
+      type: type,
+      category: category ?? this.category,
+      description: description,
+      items: items,
+      userId: userId,
+      isSynced: isSynced ?? this.isSynced,
+    );
+  }
+}
+
+==> lib/core/entities/paginated_transactions.dart <==
+import 'inventory_transaction.dart';
+
+class PaginatedTransactions {
+  final List<InventoryTransaction> items;
+  final int totalCount;
+  final int currentPage;
+  final int pageSize;
+
+  PaginatedTransactions({
+    required this.items,
+    required this.totalCount,
+    required this.currentPage,
+    required this.pageSize,
+  });
+
+  int get totalPages => totalCount == 0 ? 1 : (totalCount / pageSize).ceil();
+}
+
+class DailyProductMovement {
+  final String productId;
+  final String productName;
+  final String unit;
+  final String? sku;
+  final double totalQuantity;
+
+  DailyProductMovement({
+    required this.productId,
+    required this.productName,
+    required this.unit,
+    this.sku,
+    required this.totalQuantity,
+  });
+}
+
+==> lib/core/entities/product.dart <==
+/// Representa un producto dentro del catálogo maestro del almacén.
+class Product {
+  /// Identificador único universal (UUID v4).
+  final String id;
+
+  /// Nombre descriptivo comercial del producto.
+  final String name;
+
+  /// Unidad de medida o empaque (ej. 'Unidad', 'Caja', 'Bulto', 'Kg').
+  final String unit;
+
+  /// Código interno de referencia (IPN / SKU) o código de barras.
+  final String? sku;
+
+  /// Umbral mínimo de existencias para alertas de reabastecimiento.
+  final double? minStock;
+
+  /// Indica si el producto se encuentra activo en el catálogo (borrado lógico).
+  final bool isActive;
+
+  const Product({
+    required this.id,
+    required this.name,
+    required this.unit,
+    this.sku,
+    this.minStock,
+    this.isActive = true,
+  });
+
+  /// Crea una instancia vacía con valores predeterminados para formularios.
+  const Product.empty()
+    : id = '',
+      name = '',
+      unit = 'Unidad',
+      sku = null,
+      minStock = 5.0,
+      isActive = true;
+
+  /// Retorna una nueva instancia de [Product] con las propiedades actualizadas.
+  Product copyWith({
+    String? name,
+    String? unit,
+    String? sku,
+    double? minStock,
+    bool? isActive,
+  }) {
+    return Product(
+      id: id,
+      name: name ?? this.name,
+      unit: unit ?? this.unit,
+      sku: sku ?? this.sku,
+      minStock: minStock ?? this.minStock,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+}
+
+==> lib/core/entities/stock_status.dart <==
+/// Representa el estado de existencias actual de un producto en almacén.
+class StockStatus {
+  /// Identificador del producto asociado en el catálogo.
+  final String productId;
+
+  /// Cantidad física disponible actualmente.
+  final double currentQuantity;
+
+  /// Fecha y hora de la última modificación de inventario.
+  final DateTime lastUpdated;
+
+  const StockStatus({
+    required this.productId,
+    required this.currentQuantity,
+    required this.lastUpdated,
+  });
+
+  /// Evalúa si las existencias actuales están en o por debajo del mínimo requerido.
+  bool isLowStock(double minStock) => currentQuantity <= minStock;
+}
+
+==> lib/core/entities/transaction_item.dart <==
+/// Representa una línea de detalle dentro de una transacción de inventario.
+class TransactionItem {
+  /// Identificador del producto afectado.
+  final String productId;
+
+  /// Nombre del producto registrado al momento de la operación.
+  final String productName;
+
+  /// Cantidad de unidades movilizadas en la operación.
+  final double quantity;
+
+  const TransactionItem({
+    required this.productId,
+    required this.productName,
+    required this.quantity,
+  });
+
+  /// Retorna el valor absoluto de la cantidad movilizada.
+  double get absQuantity => quantity.abs();
+}
+
+==> lib/core/repositories/inventory_repository.dart <==
+import '../entities/product.dart';
+import '../entities/stock_status.dart';
+import '../entities/inventory_transaction.dart';
+import '../entities/paginated_transactions.dart';
+
+/// Contrato principal para la gestión de catálogo, existencias, movimientos y respaldos.
+abstract class InventoryRepository {
+  // --- CATÁLOGO DE PRODUCTOS ---
+
+  /// Obtiene la lista completa de productos registrados en el catálogo.
+  Future<List<Product>> getAllProducts();
+
+  /// Registra un nuevo producto en la base de datos principal.
+  Future<void> saveProduct(Product product);
+
+  /// Actualiza los datos de un producto existente en el catálogo.
+  Future<void> updateProduct(Product product);
+
+  // --- EXISTENCIAS Y MOVIMIENTOS ---
+
+  /// Registra una transacción de entrada o salida actualizando el stock de forma atómica.
+  Future<void> registerTransaction(InventoryTransaction transaction);
+
+  /// Consulta la existencia actual de un producto específico por su [productId].
+  Future<StockStatus?> getStockByProduct(String productId);
+
+  /// Obtiene el estado de stock actual de todos los productos.
+  Future<List<StockStatus>> getAllStockStatus();
+
+  /// Obtiene una página de movimientos filtrada directamente desde la base de datos remota.
+  Future<PaginatedTransactions> getTransactionsPaginated({
+    required int page,
+    int pageSize = 15,
+    TransactionType? type,
+    String? category,
+    String? searchQuery,
+  });
+
+  /// Obtiene los totales consolidados por producto para una fecha y flujo específicos.
+  Future<List<DailyProductMovement>> getDailyMovementsSummary({
+    required DateTime date,
+    required TransactionType type,
+    String? category,
+  });
+
+  // --- MANTENIMIENTO Y BÓVEDA DE RESPALDO LOCAL ---
+
+  /// Consulta las transacciones registradas antes de [cutoffDate] para procesos de respaldo.
+  Future<List<InventoryTransaction>> getTransactionsOlderThan(
+    DateTime cutoffDate,
+  );
+
+  /// Archiva las transacciones antiguas en la base de datos local (SQLite) y las depura de Turso.
+  Future<int> archiveLocallyAndDeleteFromCloud(
+    List<InventoryTransaction> oldTransactions,
+    DateTime cutoffDate,
+  );
+}
+
+==> lib/core/utils/backup_exporter.dart <==
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import '../entities/inventory_transaction.dart';
+
+class BackupExporter {
+  static Future<String> generateFullBackupFiles({
+    required List<InventoryTransaction> transactions,
+    required DateTime cutoffDate,
+    required bool exportJson,
+    required bool exportExcel,
+    required bool exportPdf,
+  }) async {
+    final stamp = DateFormat('yyyy-MM-dd_HHmm').format(DateTime.now());
+    final cutoffStr = DateFormat('dd/MM/yyyy').format(cutoffDate);
+    final List<String> savedFiles = [];
+
+    Directory? baseDir;
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      baseDir = await getDownloadsDirectory();
+      baseDir ??= await getApplicationDocumentsDirectory();
+    }
+
+    // 1. RESPALDO EN JSON (Estructura completa para restauración)
+    if (exportJson) {
+      final jsonList = transactions.map((tx) {
+        return {
+          'id': tx.id,
+          'timestamp': tx.timestamp.toIso8601String(),
+          'type': tx.type == TransactionType.inbound ? 'inbound' : 'outbound',
+          'category': tx.category,
+          'description': tx.description,
+          'items': tx.items
+              .map(
+                (i) => {
+                  'product_id': i.productId,
+                  'product_name': i.productName,
+                  'quantity': i.quantity,
+                },
+              )
+              .toList(),
+        };
+      }).toList();
+
+      final jsonString = const JsonEncoder.withIndent('  ').convert({
+        'backup_created_at': DateTime.now().toIso8601String(),
+        'cutoff_date': cutoffDate.toIso8601String(),
+        'total_transactions': transactions.length,
+        'transactions': jsonList,
+      });
+
+      final jsonBytes = Uint8List.fromList(utf8.encode(jsonString));
+      final jsonFileName = 'Respaldo_Turso_$stamp.json';
+
+      if (baseDir != null) {
+        final path = p.join(baseDir.path, jsonFileName);
+        await File(path).writeAsBytes(jsonBytes);
+        savedFiles.add(jsonFileName);
+      } else {
+        await Printing.sharePdf(bytes: jsonBytes, filename: jsonFileName);
+        savedFiles.add(jsonFileName);
+      }
+    }
+
+    // 2. RESPALDO EN EXCEL (CSV detallado línea por línea)
+    if (exportExcel) {
+      final buffer = StringBuffer();
+      buffer.writeln(
+        "TRIPLE AAA FOOD DISTRIBUTION - RESPALDO HISTORICO (ANTERIOR AL $cutoffStr)",
+      );
+      buffer.writeln("TRANSACCIONES RESPALDADAS:;${transactions.length}");
+      buffer.writeln("");
+      buffer.writeln(
+        "ID TRANSACCION;FECHA Y HORA;FLUJO;CATEGORIA;PRODUCTO;CANTIDAD;NOTA",
+      );
+
+      for (final tx in transactions) {
+        final dateStr = DateFormat('dd/MM/yyyy HH:mm').format(tx.timestamp);
+        final flujo = tx.type == TransactionType.inbound ? 'ENTRADA' : 'SALIDA';
+        final cleanNote = tx.description
+            .replaceAll(';', ',')
+            .replaceAll('\n', ' ');
+
+        for (final item in tx.items) {
+          final cleanProd = item.productName.replaceAll(';', ',').toUpperCase();
+          final qty = item.quantity % 1 == 0
+              ? item.quantity.toStringAsFixed(0)
+              : item.quantity.toStringAsFixed(2).replaceAll('.', ',');
+
+          buffer.writeln(
+            "${tx.id};$dateStr;$flujo;${tx.category.toUpperCase()};$cleanProd;$qty;$cleanNote",
+          );
+        }
+      }
+
+      final utf8Bytes = utf8.encode(buffer.toString());
+      final csvBytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8Bytes]);
+      final csvFileName = 'Respaldo_Turso_$stamp.csv';
+
+      if (baseDir != null) {
+        final path = p.join(baseDir.path, csvFileName);
+        await File(path).writeAsBytes(csvBytes);
+        savedFiles.add(csvFileName);
+      } else {
+        await Printing.sharePdf(bytes: csvBytes, filename: csvFileName);
+        savedFiles.add(csvFileName);
+      }
+    }
+
+    // 3. RESPALDO EN PDF (Documento formal de auditoría)
+    if (exportPdf) {
+      final pdf = pw.Document();
+      final List<List<String>> rows = [];
+
+      for (final tx in transactions) {
+        final dateStr = DateFormat('dd/MM/yy HH:mm').format(tx.timestamp);
+        final flujo = tx.type == TransactionType.inbound ? 'ENT' : 'SAL';
+        final itemsSummary = tx.items
+            .map(
+              (i) =>
+                  "${i.productName} (${i.quantity % 1 == 0 ? i.quantity.toStringAsFixed(0) : i.quantity})",
+            )
+            .join(', ');
+
+        rows.add([dateStr, flujo, tx.category.toUpperCase(), itemsSummary]);
+      }
+
+      pdf.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(30),
+          build: (context) => [
+            pw.Text(
+              "RESPALDO HISTÓRICO DE AUDITORÍA - TRIPLE AAA",
+              style: pw.TextStyle(
+                fontSize: 13,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.blue900,
+              ),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Text(
+              "Movimientos anteriores al $cutoffStr  |  Total registros: ${transactions.length}",
+              style: const pw.TextStyle(fontSize: 9),
+            ),
+            pw.Divider(color: PdfColors.blueGrey),
+            pw.SizedBox(height: 10),
+            pw.TableHelper.fromTextArray(
+              headers: ["FECHA", "TIPO", "CATEGORÍA", "PRODUCTOS Y CANTIDADES"],
+              data: rows,
+              headerStyle: pw.TextStyle(
+                fontWeight: pw.FontWeight.bold,
+                fontSize: 8,
+                color: PdfColors.white,
+              ),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.blueGrey800,
+              ),
+              cellStyle: const pw.TextStyle(fontSize: 7),
+              columnWidths: {
+                0: const pw.FixedColumnWidth(65),
+                1: const pw.FixedColumnWidth(35),
+                2: const pw.FixedColumnWidth(75),
+                3: const pw.FlexColumnWidth(),
+              },
+            ),
+          ],
+        ),
+      );
+
+      final pdfBytes = await pdf.save();
+      final pdfFileName = 'Respaldo_Turso_$stamp.pdf';
+
+      if (baseDir != null) {
+        final path = p.join(baseDir.path, pdfFileName);
+        await File(path).writeAsBytes(pdfBytes);
+        savedFiles.add(pdfFileName);
+      } else {
+        await Printing.sharePdf(bytes: pdfBytes, filename: pdfFileName);
+        savedFiles.add(pdfFileName);
+      }
+    }
+
+    if (baseDir != null) {
+      return "${baseDir.path} (${savedFiles.join(', ')})";
+    }
+    return savedFiles.join(', ');
+  }
+}
+
+==> lib/core/utils/excel_report_exporter.dart <==
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+import 'package:printing/printing.dart';
+import '../entities/inventory_transaction.dart';
+import '../entities/paginated_transactions.dart';
+
+class ExcelReportExporter {
+  /// Genera un archivo CSV con BOM UTF-8 (compatible nativamente con Excel en español)
+  /// En Windows/Linux lo guarda en Descargas o Documentos; en Android abre el menú Compartir.
+  static Future<String> exportDailyMovementToExcelCsv({
+    required List<DailyProductMovement> movements,
+    required DateTime reportDate,
+    required TransactionType type,
+    String? category,
+  }) async {
+    final isInbound = type == TransactionType.inbound;
+    final tipoStr = isInbound ? "ENTRADAS" : "SALIDAS";
+    final dateFileStr = DateFormat('yyyy-MM-dd').format(reportDate);
+    final dateDisplayStr = DateFormat('dd/MM/yyyy').format(reportDate);
+
+    final buffer = StringBuffer();
+
+    // Encabezado informativo
+    buffer.writeln("TRIPLE AAA FOOD DISTRIBUTION - REPORTE DIARIO DE $tipoStr");
+    buffer.writeln("FECHA OPERATIVA:;$dateDisplayStr");
+    buffer.writeln("CATEGORIA:;${(category ?? 'TODAS').toUpperCase()}");
+    buffer.writeln("PRODUCTOS MOVILIZADOS:;${movements.length}");
+    buffer.writeln("");
+
+    // Cabeceras de columnas (usamos ';' para que Excel en español separe las columnas automáticamente)
+    buffer.writeln(
+      "IPN / CODIGO;PRODUCTO;CANTIDAD TOTAL;UNIDAD;TIPO MOVIMIENTO;FECHA",
+    );
+
+    for (final m in movements) {
+      final sku = (m.sku != null && m.sku!.isNotEmpty) ? m.sku! : 'N/A';
+      final cleanName = m.productName.replaceAll(';', ',').toUpperCase();
+      final qtyStr = m.totalQuantity % 1 == 0
+          ? m.totalQuantity.toStringAsFixed(0)
+          : m.totalQuantity.toStringAsFixed(2).replaceAll('.', ',');
+
+      buffer.writeln(
+        "$sku;$cleanName;$qtyStr;${m.unit.toUpperCase()};$tipoStr;$dateDisplayStr",
+      );
+    }
+
+    // Agregamos BOM UTF-8 (0xEF, 0xBB, 0xBF) para que Excel reconozca tildes y Ñ sin errores
+    final utf8Bytes = utf8.encode(buffer.toString());
+    final bytesWithBom = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8Bytes]);
+
+    final fileName = "Reporte_${tipoStr}_TripleAAA_$dateFileStr.csv";
+
+    // En Escritorio (Windows / Linux) guardamos directamente en Descargas o Documentos
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      Directory? targetDir = await getDownloadsDirectory();
+      targetDir ??= await getApplicationDocumentsDirectory();
+
+      final filePath = p.join(targetDir.path, fileName);
+      final file = File(filePath);
+      await file.writeAsBytes(bytesWithBom);
+      return filePath;
+    } else {
+      // En Android / iOS abrimos el diálogo nativo para guardar o enviar por WhatsApp/Correo
+      await Printing.sharePdf(bytes: bytesWithBom, filename: fileName);
+      return "Compartido exitosamente ($fileName)";
+    }
+  }
+}
+
+==> lib/core/utils/pdf_report_generator.dart <==
+import 'dart:typed_data';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:intl/intl.dart';
+import '../../core/entities/product.dart';
+import '../../core/entities/stock_status.dart';
+import '../../core/entities/inventory_transaction.dart';
+import '../../core/entities/paginated_transactions.dart';
+
+class PdfReportGenerator {
+  static Future<Uint8List> generateStockReport({
+    required List<Product> products,
+    required List<StockStatus> stockList,
+    required Set<String> selectedIds,
+  }) async {
+    final pdf = pw.Document();
+    final itemsToReport = selectedIds.isNotEmpty
+        ? products.where((p) => selectedIds.contains(p.id)).toList()
+        : products;
+
+    final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+    // --- MAPEO DE DATOS SEGÚN TU FORMATO ---
+    final List<List<String>> tableData = itemsToReport.map((p) {
+      final stockMatch = stockList.where((s) => s.productId == p.id);
+      final currentQuantity = stockMatch.isNotEmpty
+          ? stockMatch.first.currentQuantity
+          : 0.0;
+
+      return [
+        p.sku ?? 'N/A', // Columna 1: IPN / Código
+        p.name.toUpperCase(), // Columna 2: Producto (Nombre)
+        "${currentQuantity.toStringAsFixed(0)} ${p.unit.toUpperCase()}", // Columna 3: Stock Actual
+      ];
+    }).toList();
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(35),
+        build: (pw.Context context) {
+          return [
+            // --- ENCABEZADO REFINADO ---
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      "REPORTE DE ÍTEMS DE STOCK - TRIPLE AAA",
+                      style: pw.TextStyle(
+                        fontSize: 14,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.blue900,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      "Triple AAA Food Distribution",
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.Text(
+                      "Gestión de Inventario - San Francisco, Zulia",
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text(
+                      "Lotes detectados: ${itemsToReport.length}",
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.Text(
+                      "ID Operación: ${DateTime.now().millisecondsSinceEpoch}",
+                      style: const pw.TextStyle(
+                        fontSize: 7,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 5),
+            pw.Divider(thickness: 1, color: PdfColors.blueGrey),
+            pw.SizedBox(height: 15),
+
+            // --- TABLA ESTILO INDUSTRIAL ---
+            pw.TableHelper.fromTextArray(
+              headers: ["IPN / CÓDIGO", "PRODUCTO", "STOCK ACTUAL"],
+              data: tableData,
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              headerStyle: pw.TextStyle(
+                fontWeight: pw.FontWeight.bold,
+                fontSize: 9,
+                color: PdfColors.white,
+              ),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.blueGrey800,
+              ),
+              cellHeight: 25,
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerLeft,
+                2: pw.Alignment.centerRight,
+              },
+              cellStyle: const pw.TextStyle(fontSize: 8),
+              rowDecoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  bottom: pw.BorderSide(color: PdfColors.grey200, width: 0.5),
+                ),
+              ),
+            ),
+          ];
+        },
+        footer: (pw.Context context) {
+          return pw.Container(
+            alignment: pw.Alignment.centerRight,
+            margin: const pw.EdgeInsets.only(top: 20.0),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  "Generado el: $dateStr // TRIPLE AAA WAREHOUSE SYSTEM",
+                  style: pw.TextStyle(
+                    fontSize: 7,
+                    color: PdfColors.grey700,
+                    font: pw.Font.courier(),
+                  ),
+                ),
+                pw.Text(
+                  'Página ${context.pageNumber} de ${context.pagesCount}',
+                  style: const pw.TextStyle(fontSize: 8),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    return pdf.save();
+  }
+
+  /// --- NUEVO: GENERADOR DE REPORTE DIARIO DE ENTRADAS O SALIDAS ---
+  static Future<Uint8List> generateDailyMovementReport({
+    required List<DailyProductMovement> movements,
+    required DateTime reportDate,
+    required TransactionType type,
+    String? category,
+  }) async {
+    final pdf = pw.Document();
+    final isInbound = type == TransactionType.inbound;
+
+    final reportTitle = isInbound
+        ? "REPORTE DIARIO DE ENTRADAS - TRIPLE AAA"
+        : "REPORTE DIARIO DE SALIDAS - TRIPLE AAA";
+
+    final quantityHeader = isInbound ? "TOTAL ENTRADA" : "TOTAL SALIDA";
+    final accentColor = isInbound ? PdfColors.teal900 : PdfColors.deepOrange900;
+
+    final targetDateStr = DateFormat('dd/MM/yyyy').format(reportDate);
+    final generatedDateStr = DateFormat(
+      'yyyy-MM-dd HH:mm',
+    ).format(DateTime.now());
+
+    // Calculamos la suma general de unidades/cajas movidas ese día
+    final double grandTotal = movements.fold(
+      0.0,
+      (sum, item) => sum + item.totalQuantity,
+    );
+
+    final List<List<String>> tableData = movements.map((m) {
+      final qtyFormatted = m.totalQuantity % 1 == 0
+          ? m.totalQuantity.toStringAsFixed(0)
+          : m.totalQuantity.toStringAsFixed(2);
+
+      return [
+        m.sku != null && m.sku!.isNotEmpty ? m.sku! : 'N/A',
+        m.productName.toUpperCase(),
+        "$qtyFormatted ${m.unit.toUpperCase()}",
+      ];
+    }).toList();
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(35),
+        build: (pw.Context context) {
+          return [
+            // --- ENCABEZADO INDUSTRIAL ---
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      reportTitle,
+                      style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: accentColor,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      "Triple AAA Food Distribution",
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.Text(
+                      "Gestión de Inventario - San Francisco, Zulia",
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text(
+                      "FECHA OPERATIVA: $targetDateStr",
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: accentColor,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      "CATEGORÍA: ${(category ?? 'TODAS').toUpperCase()}",
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      "Productos movilizados: ${movements.length}",
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.Text(
+                      "ID Operación: ${DateTime.now().millisecondsSinceEpoch}",
+                      style: const pw.TextStyle(
+                        fontSize: 7,
+                        color: PdfColors.grey600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 5),
+            pw.Divider(thickness: 1, color: PdfColors.blueGrey),
+            pw.SizedBox(height: 15),
+
+            // --- TABLA DE PRODUCTOS MOVILIZADOS ---
+            pw.TableHelper.fromTextArray(
+              headers: ["IPN / CÓDIGO", "PRODUCTO", quantityHeader],
+              data: tableData,
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              headerStyle: pw.TextStyle(
+                fontWeight: pw.FontWeight.bold,
+                fontSize: 9,
+                color: PdfColors.white,
+              ),
+              headerDecoration: const pw.BoxDecoration(
+                color: PdfColors.blueGrey800,
+              ),
+              cellHeight: 25,
+              cellAlignments: {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerLeft,
+                2: pw.Alignment.centerRight,
+              },
+              cellStyle: const pw.TextStyle(fontSize: 8),
+              rowDecoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  bottom: pw.BorderSide(color: PdfColors.grey200, width: 0.5),
+                ),
+              ),
+            ),
+
+            pw.SizedBox(height: 12),
+
+            // --- RESUMEN TOTAL AL FINAL DE LA TABLA ---
+            pw.Container(
+              alignment: pw.Alignment.centerRight,
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+              child: pw.Text(
+                "TOTAL UNIDADES / BULTOS MOVILIZADOS: ${grandTotal % 1 == 0 ? grandTotal.toStringAsFixed(0) : grandTotal.toStringAsFixed(2)}",
+                style: pw.TextStyle(
+                  fontSize: 9,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColors.black,
+                ),
+              ),
+            ),
+          ];
+        },
+        footer: (pw.Context context) {
+          return pw.Container(
+            alignment: pw.Alignment.centerRight,
+            margin: const pw.EdgeInsets.only(top: 20.0),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  "Generado el: $generatedDateStr // TRIPLE AAA WAREHOUSE SYSTEM",
+                  style: pw.TextStyle(
+                    fontSize: 7,
+                    color: PdfColors.grey700,
+                    font: pw.Font.courier(),
+                  ),
+                ),
+                pw.Text(
+                  'Página ${context.pageNumber} de ${context.pagesCount}',
+                  style: const pw.TextStyle(fontSize: 8),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    return pdf.save();
+  }
+}
+
+==> lib/data/datasources/local_database.dart <==
+import 'dart:io';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+
+part 'local_database.g.dart';
+
+/// Tabla local para el respaldo del catálogo de productos.
+class ProductsTable extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 100)();
+  TextColumn get unit => text()();
+  TextColumn get sku => text().nullable()();
+  RealColumn get minStock => real().withDefault(const Constant(5.0))();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Tabla local para el respaldo del estado de existencias.
+class StockTable extends Table {
+  TextColumn get productId => text().references(ProductsTable, #id)();
+  RealColumn get currentQuantity => real()();
+  DateTimeColumn get lastUpdated => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {productId};
+}
+
+/// Tabla local para el archivo histórico de cabeceras de transacciones.
+class TransactionsTable extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get timestamp => dateTime()();
+  TextColumn get type => text()();
+  TextColumn get description => text().nullable()();
+  BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Tabla local para el archivo histórico de líneas de detalle por transacción.
+class TransactionItemsTable extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get transactionId => text().references(TransactionsTable, #id)();
+  TextColumn get productId => text()();
+  TextColumn get productName => text()();
+  RealColumn get quantity => real()();
+}
+
+/// Motor de base de datos SQLite local administrado por Drift.
+/// Actúa como bóveda de almacenamiento histórico para registros depurados de la nube
+/// y como caché de contingencia de solo lectura.
+@DriftDatabase(
+  tables: [ProductsTable, StockTable, TransactionsTable, TransactionItemsTable],
+)
+class LocalDatabase extends _$LocalDatabase {
+  LocalDatabase() : super(_openConnection());
+
+  @override
+  int get schemaVersion => 1;
+}
+
+LazyDatabase _openConnection() {
+  return LazyDatabase(() async {
+    final dbFolder = await getApplicationDocumentsDirectory();
+    final file = File(p.join(dbFolder.path, 'inventario_db.sqlite'));
+    return NativeDatabase(file);
+  });
+}
+
+==> lib/data/datasources/remote_datasource.dart <==
+import 'package:libsql_dart/libsql_dart.dart';
+
+/// Contrato para las operaciones de lectura y escritura en la base de datos remota (Turso).
+abstract class RemoteDataSource {
+  /// Obtiene todos los registros del catálogo de productos.
+  Future<List<Map<String, dynamic>>> fetchProducts();
+
+  /// Inserta o actualiza un producto en el catálogo remoto.
+  Future<void> uploadProduct(Map<String, dynamic> productJson);
+
+  /// Registra una transacción con sus ítems y actualiza el stock de forma atómica.
+  Future<void> uploadTransaction(Map<String, dynamic> transactionJson);
+
+  /// Obtiene el estado de existencias actual de todos los productos.
+  Future<List<Map<String, dynamic>>> fetchStockStatus();
+
+  /// Consulta una página de transacciones aplicando filtros de flujo, categoría y búsqueda.
+  Future<Map<String, dynamic>> fetchTransactionsPaginated({
+    required int limit,
+    required int offset,
+    String? type,
+    String? category,
+    String? searchQuery,
+  });
+
+  /// Calcula el total agrupado por producto para una fecha y tipo de flujo específicos.
+  Future<List<Map<String, dynamic>>> fetchDailyMovementsSummary({
+    required String datePrefix,
+    required String type,
+    String? category,
+  });
+
+  /// Obtiene todas las transacciones anteriores a [cutoffIso] para procesos de respaldo.
+  Future<List<Map<String, dynamic>>> fetchTransactionsOlderThan(
+    String cutoffIso,
+  );
+
+  /// Elimina de forma atómica las transacciones y sus detalles anteriores a [cutoffIso].
+  Future<int> deleteTransactionsOlderThan(String cutoffIso);
+}
+
+/// Implementación de [RemoteDataSource] basada en libSQL / Turso.
+class TursoDataSource implements RemoteDataSource {
+  final LibsqlClient _client;
+  bool _schemaChecked = false;
+
+  TursoDataSource(this._client);
+
+  /// Garantiza la existencia de la columna `category` y de los índices B-Tree
+  /// necesarios para evitar escaneos completos de tabla (Full Table Scans).
+  Future<void> _ensureSchemaAndIndexes() async {
+    if (_schemaChecked) return;
+    try {
+      await _client.execute(
+        "ALTER TABLE transactions ADD COLUMN category TEXT DEFAULT 'Sin Definir'",
+      );
+    } catch (_) {}
+
+    try {
+      await _client.execute(
+        'CREATE INDEX IF NOT EXISTS idx_tx_items_tx_id ON transaction_items(transaction_id)',
+      );
+      await _client.execute(
+        'CREATE INDEX IF NOT EXISTS idx_tx_timestamp ON transactions(timestamp DESC)',
+      );
+      await _client.execute(
+        'CREATE INDEX IF NOT EXISTS idx_tx_type_timestamp ON transactions(type, timestamp DESC)',
+      );
+      await _client.execute(
+        'CREATE INDEX IF NOT EXISTS idx_tx_category ON transactions(category)',
+      );
+      await _client.execute(
+        'CREATE INDEX IF NOT EXISTS idx_stock_prod_id ON stock(product_id)',
+      );
+    } catch (_) {}
+
+    _schemaChecked = true;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchProducts() async {
+    try {
+      final rs = await _client.query('SELECT * FROM products');
+      return rs.map((row) {
+        return {
+          'id': row['id'],
+          'name': row['name'],
+          'unit': row['unit'],
+          'sku': row['sku'],
+          'min_stock': row['min_stock'],
+          'is_active': row['is_active'] == 1,
+        };
+      }).toList();
+    } catch (e) {
+      throw Exception("Error al obtener productos desde Turso: $e");
+    }
+  }
+
+  @override
+  Future<void> uploadProduct(Map<String, dynamic> p) async {
+    try {
+      await _client.execute(
+        '''
+        INSERT INTO products (id, name, unit, sku, min_stock, is_active) 
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET 
+          name = excluded.name, 
+          unit = excluded.unit, 
+          sku = excluded.sku, 
+          min_stock = excluded.min_stock, 
+          is_active = excluded.is_active
+        ''',
+        positional: [
+          p['id'],
+          p['name'],
+          p['unit'],
+          p['sku'],
+          p['min_stock'] ?? 5.0,
+          (p['is_active'] ?? true) ? 1 : 0,
+        ],
+      );
+    } catch (e) {
+      throw Exception("Error al subir producto a Turso: $e");
+    }
+  }
+
+  @override
+  Future<void> uploadTransaction(Map<String, dynamic> txJson) async {
+    await _ensureSchemaAndIndexes();
+    final tx = await _client.transaction();
+    try {
+      await tx.execute(
+        'INSERT INTO transactions (id, timestamp, type, category, description) VALUES (?, ?, ?, ?, ?)',
+        positional: [
+          txJson['id'],
+          txJson['timestamp'],
+          txJson['type'],
+          txJson['category'] ?? 'Sin Definir',
+          txJson['description'],
+        ],
+      );
+
+      final items = txJson['items'] as List<dynamic>;
+      for (var item in items) {
+        await tx.execute(
+          'INSERT INTO transaction_items (transaction_id, product_id, product_name, quantity) VALUES (?, ?, ?, ?)',
+          positional: [
+            txJson['id'],
+            item['product_id'],
+            item['product_name'],
+            item['quantity'],
+          ],
+        );
+
+        final isInbound = txJson['type'] == 'inbound';
+        final qty = (item['quantity'] as num).toDouble();
+
+        await tx.execute(
+          '''
+          INSERT INTO stock (product_id, current_quantity, last_updated) 
+          VALUES (?, ?, datetime('now'))
+          ON CONFLICT(product_id) DO UPDATE SET 
+            current_quantity = current_quantity ${isInbound ? '+' : '-'} ?, 
+            last_updated = datetime('now')
+          ''',
+          positional: [item['product_id'], isInbound ? qty : -qty, qty],
+        );
+      }
+
+      await tx.commit();
+    } catch (e) {
+      await tx.rollback();
+      throw Exception("Error al registrar la transacción en Turso: $e");
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchStockStatus() async {
+    try {
+      final rs = await _client.query('SELECT * FROM stock');
+      return rs.map((row) {
+        return {
+          'product_id': row['product_id'],
+          'current_quantity': row['current_quantity'],
+          'last_updated': row['last_updated'],
+        };
+      }).toList();
+    } catch (e) {
+      throw Exception("Error al obtener stock desde Turso: $e");
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchTransactionsPaginated({
+    required int limit,
+    required int offset,
+    String? type,
+    String? category,
+    String? searchQuery,
+  }) async {
+    await _ensureSchemaAndIndexes();
+    try {
+      final List<String> conditions = [];
+      final List<Object?> args = [];
+
+      if (type != null && type.isNotEmpty) {
+        conditions.add('t.type = ?');
+        args.add(type);
+      }
+
+      if (category != null && category.isNotEmpty) {
+        conditions.add("COALESCE(t.category, 'Sin Definir') = ?");
+        args.add(category);
+      }
+
+      if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+        final pattern = '%${searchQuery.trim()}%';
+        conditions.add(
+          '(LOWER(t.description) LIKE LOWER(?) OR '
+          't.id IN ('
+          'SELECT ti.transaction_id FROM transaction_items ti '
+          'WHERE LOWER(ti.product_name) LIKE LOWER(?)'
+          '))',
+        );
+        args.add(pattern);
+        args.add(pattern);
+      }
+
+      final whereClause = conditions.isEmpty
+          ? ''
+          : 'WHERE ${conditions.join(' AND ')}';
+
+      final countRs = await _client.query(
+        'SELECT COUNT(*) as total FROM transactions t $whereClause',
+        positional: args,
+      );
+      final int totalCount = countRs.isNotEmpty
+          ? (countRs.first['total'] as num).toInt()
+          : 0;
+
+      if (totalCount == 0) {
+        return {'total': 0, 'transactions': []};
+      }
+
+      final txArgs = [...args, limit, offset];
+      final txsRs = await _client.query('''
+        SELECT t.* FROM transactions t
+        $whereClause
+        ORDER BY t.timestamp DESC
+        LIMIT ? OFFSET ?
+        ''', positional: txArgs);
+
+      if (txsRs.isEmpty) {
+        return {'total': totalCount, 'transactions': []};
+      }
+
+      final txIds = txsRs.map((r) => r['id'].toString()).toList();
+      final placeholders = List.filled(txIds.length, '?').join(',');
+      final itemsRs = await _client.query(
+        'SELECT * FROM transaction_items WHERE transaction_id IN ($placeholders)',
+        positional: txIds,
+      );
+
+      final grouped = _groupTransactionsWithItems(
+        txsRs.toList(),
+        itemsRs.toList(),
+      );
+
+      return {'total': totalCount, 'transactions': grouped};
+    } catch (e) {
+      throw Exception("Error al obtener historial paginado desde Turso: $e");
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchDailyMovementsSummary({
+    required String datePrefix,
+    required String type,
+    String? category,
+  }) async {
+    await _ensureSchemaAndIndexes();
+    try {
+      final startOfDay = '${datePrefix}T00:00:00';
+      final endOfDay = '${datePrefix}T23:59:59.999999';
+
+      final List<Object?> args = [type, startOfDay, endOfDay];
+      String categoryClause = '';
+
+      if (category != null && category.isNotEmpty) {
+        categoryClause = "AND COALESCE(t.category, 'Sin Definir') = ?";
+        args.add(category);
+      }
+
+      final rs = await _client.query('''
+        SELECT 
+          ti.product_id,
+          ti.product_name,
+          COALESCE(p.unit, 'Und') as unit,
+          p.sku,
+          SUM(ti.quantity) as total_quantity
+        FROM transactions t
+        INNER JOIN transaction_items ti ON ti.transaction_id = t.id
+        LEFT JOIN products p ON p.id = ti.product_id
+        WHERE t.type = ? AND t.timestamp >= ? AND t.timestamp <= ? $categoryClause
+        GROUP BY ti.product_id, ti.product_name
+        HAVING total_quantity > 0
+        ORDER BY ti.product_name ASC
+        ''', positional: args);
+
+      return rs.map((row) {
+        return {
+          'product_id': row['product_id'],
+          'product_name': row['product_name'],
+          'unit': row['unit'] ?? 'Und',
+          'sku': row['sku'],
+          'total_quantity': (row['total_quantity'] as num).toDouble(),
+        };
+      }).toList();
+    } catch (e) {
+      throw Exception("Error al obtener reporte diario desde Turso: $e");
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchTransactionsOlderThan(
+    String cutoffIso,
+  ) async {
+    await _ensureSchemaAndIndexes();
+    try {
+      final txsRs = await _client.query(
+        'SELECT * FROM transactions WHERE timestamp < ? ORDER BY timestamp ASC',
+        positional: [cutoffIso],
+      );
+
+      if (txsRs.isEmpty) return [];
+
+      final itemsRs = await _client.query(
+        '''
+        SELECT ti.* FROM transaction_items ti
+        INNER JOIN transactions t ON t.id = ti.transaction_id
+        WHERE t.timestamp < ?
+        ''',
+        positional: [cutoffIso],
+      );
+
+      return _groupTransactionsWithItems(txsRs.toList(), itemsRs.toList());
+    } catch (e) {
+      throw Exception("Error al consultar movimientos antiguos en Turso: $e");
+    }
+  }
+
+  @override
+  Future<int> deleteTransactionsOlderThan(String cutoffIso) async {
+    final tx = await _client.transaction();
+    try {
+      final countRs = await tx.query(
+        'SELECT COUNT(*) as total FROM transactions WHERE timestamp < ?',
+        positional: [cutoffIso],
+      );
+      final int deletedCount = countRs.isNotEmpty
+          ? (countRs.first['total'] as num).toInt()
+          : 0;
+
+      if (deletedCount == 0) {
+        await tx.rollback();
+        return 0;
+      }
+
+      await tx.execute(
+        '''
+        DELETE FROM transaction_items 
+        WHERE transaction_id IN (
+          SELECT id FROM transactions WHERE timestamp < ?
+        )
+        ''',
+        positional: [cutoffIso],
+      );
+
+      await tx.execute(
+        'DELETE FROM transactions WHERE timestamp < ?',
+        positional: [cutoffIso],
+      );
+
+      await tx.commit();
+      return deletedCount;
+    } catch (e) {
+      await tx.rollback();
+      throw Exception("Error al purgar movimientos antiguos en Turso: $e");
+    }
+  }
+
+  /// Agrupa en complejidad O(N + M) las cabeceras de transacción con sus respectivos ítems.
+  static List<Map<String, dynamic>> _groupTransactionsWithItems(
+    List<dynamic> txs,
+    List<dynamic> items,
+  ) {
+    final Map<String, List<Map<String, dynamic>>> itemsGroupedByTx = {};
+
+    for (var item in items) {
+      final txId = item['transaction_id'].toString();
+      if (!itemsGroupedByTx.containsKey(txId)) {
+        itemsGroupedByTx[txId] = [];
+      }
+      itemsGroupedByTx[txId]!.add(item as Map<String, dynamic>);
+    }
+
+    return txs.map((tx) {
+      final txId = tx['id'].toString();
+      final txItems = itemsGroupedByTx[txId] ?? [];
+
+      return {
+        'id': tx['id'],
+        'timestamp': tx['timestamp'],
+        'type': tx['type'],
+        'category': tx['category'] ?? 'Sin Definir',
+        'description': tx['description'],
+        'items': txItems
+            .map(
+              (i) => {
+                'product_id': i['product_id'],
+                'product_name': i['product_name'],
+                'quantity': i['quantity'],
+              },
+            )
+            .toList(),
+      };
+    }).toList();
+  }
+}
+
+==> lib/data/models/product_model.dart <==
+import '../../core/entities/product.dart';
+import '../datasources/local_database.dart';
+import 'package:drift/drift.dart';
+
+class ProductModel extends Product {
+  final bool isSynced; // Añadimos la propiedad al modelo
+
+  ProductModel({
+    required super.id,
+    required super.name,
+    required super.unit,
+    super.sku,
+    super.minStock,
+    super.isActive,
+    this.isSynced = false, // Por defecto falso
+  });
+
+  // --- MAPEO DE JSON (Supabase) ---
+  factory ProductModel.fromJson(Map<String, dynamic> json) {
+    return ProductModel(
+      id: json['id'],
+      name: json['name'],
+      unit: json['unit'],
+      sku: json['sku'],
+      minStock: (json['min_stock'] as num?)?.toDouble(),
+      isActive: json['is_active'] ?? true,
+      isSynced: true, // Si viene de la nube, asumimos que está sincronizado
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'unit': unit,
+      'sku': sku,
+      'min_stock': minStock,
+      'is_active': isActive,
+      // Nota: Normalmente no enviamos 'is_synced' a Supabase porque
+      // es una bandera de control local.
+    };
+  }
+
+  // --- MAPEO DE DRIFT (SQLite Local) ---
+
+  factory ProductModel.fromDrift(ProductsTableData data) {
+    return ProductModel(
+      id: data.id,
+      name: data.name,
+      unit: data.unit,
+      sku: data.sku,
+      minStock: data.minStock,
+      isActive: data.isActive,
+      isSynced: data.isSynced, // Mapeamos la nueva columna
+    );
+  }
+
+  ProductsTableCompanion toDrift() {
+    return ProductsTableCompanion.insert(
+      id: id,
+      name: name,
+      unit: unit,
+      sku: Value(sku),
+      minStock: Value(minStock ?? 5.0),
+      isActive: Value(isActive),
+      isSynced: Value(isSynced), // Pasamos el valor a Drift
+    );
+  }
+}
+
+==> lib/data/models/stock_model.dart <==
+import '../../core/entities/stock_status.dart';
+import '../datasources/local_database.dart';
+
+class StockModel extends StockStatus {
+  StockModel({
+    required super.productId,
+    required super.currentQuantity,
+    required super.lastUpdated,
+  });
+
+  // --- MAPEO DE JSON (Supabase) ---
+  factory StockModel.fromJson(Map<String, dynamic> json) {
+    return StockModel(
+      productId: json['product_id'],
+      // Parche de seguridad: Convertimos a num primero para evitar errores de cast int->double
+      currentQuantity: (json['current_quantity'] as num?)?.toDouble() ?? 0.0,
+      // Usamos los nombres exactos de la tabla stock en Supabase
+      lastUpdated: json['last_updated'] != null
+          ? DateTime.parse(json['last_updated'])
+          : DateTime.now(),
+    );
+  }
+
+  // --- MAPEO DE DRIFT (SQLite Local) ---
+  factory StockModel.fromDrift(StockTableData data) {
+    return StockModel(
+      productId: data.productId,
+      currentQuantity: data.currentQuantity,
+      lastUpdated: data.lastUpdated,
+    );
+  }
+
+  StockTableCompanion toDrift() {
+    return StockTableCompanion.insert(
+      productId: productId,
+      currentQuantity: currentQuantity,
+      lastUpdated: lastUpdated,
+    );
+  }
+}
+
+==> lib/data/models/transaction_model.dart <==
+import 'package:drift/drift.dart';
+import '../../core/entities/inventory_transaction.dart';
+import '../../core/entities/transaction_item.dart';
+import '../datasources/local_database.dart';
+
+/// Modelo de datos para serializar y persistir instancias de [InventoryTransaction].
+class TransactionModel extends InventoryTransaction {
+  const TransactionModel({
+    required super.id,
+    required super.timestamp,
+    required super.type,
+    super.category = TransactionCategories.defaultCategory,
+    required super.description,
+    required super.items,
+    super.isSynced = true,
+  });
+
+  /// Convierte la transacción a un mapa JSON estructurado para su envío a Turso.
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'timestamp': timestamp.toIso8601String(),
+      'type': type == TransactionType.inbound ? 'inbound' : 'outbound',
+      'category': category,
+      'description': description,
+      'is_synced': isSynced,
+      'items': items
+          .map(
+            (item) => {
+              'product_id': item.productId,
+              'product_name': item.productName,
+              'quantity': item.quantity,
+            },
+          )
+          .toList(),
+    };
+  }
+
+  /// Convierte la cabecera de la transacción en una entidad compatible con Drift (SQLite local).
+  TransactionsTableCompanion toDrift() {
+    return TransactionsTableCompanion.insert(
+      id: id,
+      timestamp: timestamp,
+      type: type == TransactionType.inbound ? 'inbound' : 'outbound',
+      description: Value(description),
+      isSynced: Value(isSynced),
+    );
+  }
+
+  /// Convierte la lista de ítems de la transacción en entidades compatibles con Drift.
+  static List<TransactionItemsTableCompanion> itemsToDrift(
+    String txId,
+    List<TransactionItem> items,
+  ) {
+    return items
+        .map(
+          (item) => TransactionItemsTableCompanion.insert(
+            transactionId: txId,
+            productId: item.productId,
+            productName: item.productName,
+            quantity: item.quantity,
+          ),
+        )
+        .toList();
+  }
+}
+
+==> lib/data/repositories/inventory_repository_impl.dart <==
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
+import '../../core/entities/inventory_transaction.dart';
+import '../../core/entities/paginated_transactions.dart';
+import '../../core/entities/product.dart';
+import '../../core/entities/stock_status.dart';
+import '../../core/entities/transaction_item.dart';
+import '../../core/repositories/inventory_repository.dart';
+import '../datasources/local_database.dart';
+import '../datasources/remote_datasource.dart';
+import '../models/product_model.dart';
+import '../models/stock_model.dart';
+import '../models/transaction_model.dart';
+
+/// Implementación principal de [InventoryRepository].
+/// Centraliza las operaciones en tiempo real sobre Turso y emplea [LocalDatabase]
+/// como bóveda de archivo histórico y contingencia local.
+class InventoryRepositoryImpl implements InventoryRepository {
+  final LocalDatabase localDb;
+  final RemoteDataSource remoteDataSource;
+
+  InventoryRepositoryImpl({
+    required this.localDb,
+    required this.remoteDataSource,
+  });
+
+  // --- GESTIÓN DE PRODUCTOS ---
+
+  @override
+  Future<List<Product>> getAllProducts() async {
+    try {
+      final remoteJson = await remoteDataSource.fetchProducts();
+      return remoteJson.map((e) => ProductModel.fromJson(e)).toList();
+    } catch (e) {
+      debugPrint("Contingencia activada en getAllProducts (lectura local): $e");
+      final localData = await localDb.select(localDb.productsTable).get();
+      return localData.map((e) => ProductModel.fromDrift(e)).toList();
+    }
+  }
+
+  @override
+  Future<void> saveProduct(Product product) async {
+    final model = ProductModel(
+      id: product.id,
+      name: product.name,
+      unit: product.unit,
+      sku: product.sku,
+      isSynced: true,
+    );
+
+    await remoteDataSource.uploadProduct(model.toJson());
+  }
+
+  @override
+  Future<void> updateProduct(Product product) async {
+    final model = ProductModel(
+      id: product.id,
+      name: product.name,
+      unit: product.unit,
+      sku: product.sku,
+      minStock: product.minStock,
+      isActive: product.isActive,
+      isSynced: true,
+    );
+
+    await remoteDataSource.uploadProduct(model.toJson());
+  }
+
+  // --- GESTIÓN DE EXISTENCIAS Y MOVIMIENTOS ---
+
+  @override
+  Future<void> registerTransaction(InventoryTransaction transaction) async {
+    final txModel = TransactionModel(
+      id: transaction.id,
+      timestamp: transaction.timestamp,
+      type: transaction.type,
+      category: transaction.category,
+      description: transaction.description,
+      items: transaction.items,
+      isSynced: true,
+    );
+
+    await remoteDataSource.uploadTransaction(txModel.toJson());
+  }
+
+  @override
+  Future<StockStatus?> getStockByProduct(String productId) async {
+    final data = await (localDb.select(
+      localDb.stockTable,
+    )..where((s) => s.productId.equals(productId))).getSingleOrNull();
+    return data != null ? StockModel.fromDrift(data) : null;
+  }
+
+  @override
+  Future<List<StockStatus>> getAllStockStatus() async {
+    try {
+      final remoteJson = await remoteDataSource.fetchStockStatus();
+      return remoteJson.map((e) => StockModel.fromJson(e)).toList();
+    } catch (e) {
+      debugPrint(
+        "Contingencia activada en getAllStockStatus (lectura local): $e",
+      );
+      final data = await localDb.select(localDb.stockTable).get();
+      return data.map((e) => StockModel.fromDrift(e)).toList();
+    }
+  }
+
+  @override
+  Future<PaginatedTransactions> getTransactionsPaginated({
+    required int page,
+    int pageSize = 15,
+    TransactionType? type,
+    String? category,
+    String? searchQuery,
+  }) async {
+    final offset = (page - 1) * pageSize;
+    final typeStr = type == null
+        ? null
+        : (type == TransactionType.inbound ? 'inbound' : 'outbound');
+
+    final result = await remoteDataSource.fetchTransactionsPaginated(
+      limit: pageSize,
+      offset: offset,
+      type: typeStr,
+      category: category,
+      searchQuery: searchQuery,
+    );
+
+    final int total = (result['total'] as num?)?.toInt() ?? 0;
+    final List rawList = (result['transactions'] as List?) ?? [];
+
+    final transactions = rawList.map((txJson) {
+      final rawTime = txJson['timestamp'];
+      final parsedTime = rawTime is String
+          ? DateTime.tryParse(rawTime) ?? DateTime.now()
+          : DateTime.now();
+
+      final List itemsList = (txJson['items'] as List?) ?? [];
+
+      return InventoryTransaction(
+        id: txJson['id'].toString(),
+        timestamp: parsedTime,
+        type: txJson['type'] == 'inbound'
+            ? TransactionType.inbound
+            : TransactionType.outbound,
+        category:
+            txJson['category']?.toString() ??
+            TransactionCategories.defaultCategory,
+        description: txJson['description']?.toString() ?? "Sin descripcion",
+        isSynced: true,
+        items: itemsList
+            .map(
+              (item) => TransactionItem(
+                productId: item['product_id'].toString(),
+                productName: item['product_name'].toString(),
+                quantity: (item['quantity'] as num).toDouble(),
+              ),
+            )
+            .toList(),
+      );
+    }).toList();
+
+    return PaginatedTransactions(
+      items: transactions,
+      totalCount: total,
+      currentPage: page,
+      pageSize: pageSize,
+    );
+  }
+
+  @override
+  Future<List<DailyProductMovement>> getDailyMovementsSummary({
+    required DateTime date,
+    required TransactionType type,
+    String? category,
+  }) async {
+    final datePrefix = DateFormat('yyyy-MM-dd').format(date);
+    final typeStr = type == TransactionType.inbound ? 'inbound' : 'outbound';
+
+    final rawList = await remoteDataSource.fetchDailyMovementsSummary(
+      datePrefix: datePrefix,
+      type: typeStr,
+      category: category,
+    );
+
+    return rawList.map((row) {
+      return DailyProductMovement(
+        productId: row['product_id'].toString(),
+        productName: row['product_name'].toString(),
+        unit: row['unit'].toString(),
+        sku: row['sku']?.toString(),
+        totalQuantity: (row['total_quantity'] as num).toDouble(),
+      );
+    }).toList();
+  }
+
+  // --- MANTENIMIENTO Y BÓVEDA DE RESPALDO LOCAL ---
+
+  @override
+  Future<List<InventoryTransaction>> getTransactionsOlderThan(
+    DateTime cutoffDate,
+  ) async {
+    final cutoffIso = cutoffDate.toIso8601String();
+    final rawList = await remoteDataSource.fetchTransactionsOlderThan(
+      cutoffIso,
+    );
+
+    return rawList.map((txJson) {
+      final rawTime = txJson['timestamp'];
+      final parsedTime = rawTime is String
+          ? DateTime.tryParse(rawTime) ?? DateTime.now()
+          : DateTime.now();
+
+      final List itemsList = (txJson['items'] as List?) ?? [];
+
+      return InventoryTransaction(
+        id: txJson['id'].toString(),
+        timestamp: parsedTime,
+        type: txJson['type'] == 'inbound'
+            ? TransactionType.inbound
+            : TransactionType.outbound,
+        category:
+            txJson['category']?.toString() ??
+            TransactionCategories.defaultCategory,
+        description: txJson['description']?.toString() ?? "Sin descripcion",
+        isSynced: true,
+        items: itemsList
+            .map(
+              (item) => TransactionItem(
+                productId: item['product_id'].toString(),
+                productName: item['product_name'].toString(),
+                quantity: (item['quantity'] as num).toDouble(),
+              ),
+            )
+            .toList(),
+      );
+    }).toList();
+  }
+
+  @override
+  Future<int> archiveLocallyAndDeleteFromCloud(
+    List<InventoryTransaction> oldTransactions,
+    DateTime cutoffDate,
+  ) async {
+    await localDb.transaction(() async {
+      for (final tx in oldTransactions) {
+        final txModel = TransactionModel(
+          id: tx.id,
+          timestamp: tx.timestamp,
+          type: tx.type,
+          category: tx.category,
+          description: tx.description,
+          items: tx.items,
+          isSynced: true,
+        );
+
+        await localDb
+            .into(localDb.transactionsTable)
+            .insertOnConflictUpdate(txModel.toDrift());
+
+        await (localDb.delete(
+          localDb.transactionItemsTable,
+        )..where((t) => t.transactionId.equals(txModel.id))).go();
+
+        final driftItems = TransactionModel.itemsToDrift(txModel.id, tx.items);
+        for (final item in driftItems) {
+          await localDb.into(localDb.transactionItemsTable).insert(item);
+        }
+      }
+    });
+
+    final cutoffIso = cutoffDate.toIso8601String();
+    return await remoteDataSource.deleteTransactionsOlderThan(cutoffIso);
+  }
+}
+
+==> lib/injection_container.dart <==
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:get_it/get_it.dart';
+import 'package:libsql_dart/libsql_dart.dart';
+import 'core/repositories/inventory_repository.dart';
+import 'data/datasources/local_database.dart';
+import 'data/datasources/remote_datasource.dart';
+import 'data/repositories/inventory_repository_impl.dart';
+import 'presentation/state/inventory_cubit.dart';
+
+/// Instancia global del localizador de servicios (Service Locator).
+final sl = GetIt.instance;
+
+/// Inicializa las conexiones de base de datos y registra las dependencias de la aplicación.
+Future<void> init() async {
+  final tursoUrl = dotenv.env['TURSO_URL'] ?? '';
+  final tursoToken = dotenv.env['TURSO_TOKEN'] ?? '';
+
+  if (tursoUrl.isEmpty || tursoToken.isEmpty) {
+    throw Exception(
+      'Configuración incompleta: Faltan las variables TURSO_URL o TURSO_TOKEN en el archivo .env',
+    );
+  }
+
+  final tursoClient = LibsqlClient(tursoUrl, authToken: tursoToken);
+  await tursoClient.connect();
+
+  // Fuentes de datos (Data Sources)
+  sl.registerLazySingleton(() => LocalDatabase());
+  sl.registerLazySingleton<RemoteDataSource>(
+    () => TursoDataSource(tursoClient),
+  );
+
+  // Repositorios
+  sl.registerLazySingleton<InventoryRepository>(
+    () => InventoryRepositoryImpl(localDb: sl(), remoteDataSource: sl()),
+  );
+
+  // Gestión de estado (Cubits)
+  sl.registerFactory(() => InventoryCubit(repository: sl()));
+}
+
+==> lib/presentation/state/inventory_cubit.dart <==
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:uuid/uuid.dart';
+import '../../../core/entities/inventory_transaction.dart';
+import '../../../core/entities/product.dart';
+import '../../../core/entities/stock_status.dart';
+import '../../../core/entities/transaction_item.dart';
+import '../../../core/repositories/inventory_repository.dart';
+import 'inventory_state.dart';
+
+/// Controlador de estado principal para las operaciones de catálogo, existencias y movimientos.
+class InventoryCubit extends Cubit<InventoryState> {
+  final InventoryRepository repository;
+  final Uuid _uuid = const Uuid();
+
+  InventoryCubit({required this.repository}) : super(InventoryLoading());
+
+  /// Descarga en paralelo el catálogo de productos y el estado de existencias actual.
+  Future<void> loadInventory() async {
+    try {
+      final productsFuture = repository.getAllProducts();
+      final stockFuture = repository.getAllStockStatus();
+
+      final products = await productsFuture;
+      final stock = await stockFuture;
+
+      emit(InventoryLoaded(products: products, stockList: stock));
+    } catch (e) {
+      emit(InventoryError("Error de conexión: ${e.toString()}"));
+    }
+  }
+
+  /// Registra una transacción de entrada o salida y actualiza el stock en memoria
+  /// para evitar lecturas redundantes hacia la base de datos remota.
+  Future<void> registerMovement({
+    required TransactionType type,
+    required Map<String, double> items,
+    String? category,
+    String? description,
+    DateTime? customDate,
+  }) async {
+    try {
+      final currentState = state;
+      if (currentState is! InventoryLoaded) return;
+
+      final transaction = InventoryTransaction(
+        id: _uuid.v4(),
+        timestamp: customDate ?? DateTime.now(),
+        type: type,
+        category: category ?? TransactionCategories.defaultCategory,
+        description: description ?? "Sin descripcion",
+        items: items.entries.map((e) {
+          final product = currentState.products.firstWhere(
+            (p) => p.id == e.key,
+            orElse: () => throw Exception("Producto no encontrado"),
+          );
+
+          return TransactionItem(
+            productId: e.key,
+            productName: product.name,
+            quantity: e.value,
+          );
+        }).toList(),
+      );
+
+      await repository.registerTransaction(transaction);
+
+      final Map<String, StockStatus> stockMap = {
+        for (final s in currentState.stockList) s.productId: s,
+      };
+
+      final now = DateTime.now();
+      for (final entry in items.entries) {
+        final existing = stockMap[entry.key];
+        final currentQty = existing?.currentQuantity ?? 0.0;
+        final newQty = type == TransactionType.inbound
+            ? currentQty + entry.value
+            : currentQty - entry.value;
+
+        stockMap[entry.key] = StockStatus(
+          productId: entry.key,
+          currentQuantity: newQty,
+          lastUpdated: now,
+        );
+      }
+
+      emit(
+        InventoryLoaded(
+          products: currentState.products,
+          stockList: stockMap.values.toList(),
+        ),
+      );
+    } catch (e) {
+      emit(InventoryError("No se pudo registrar el movimiento: $e"));
+    }
+  }
+
+  /// Registra un nuevo producto en el catálogo maestro.
+  Future<void> addProduct({
+    required String name,
+    required String unit,
+    String? sku,
+  }) async {
+    try {
+      final newProduct = Product(
+        id: _uuid.v4(),
+        name: name,
+        unit: unit,
+        sku: sku,
+      );
+
+      await repository.saveProduct(newProduct);
+      await loadInventory();
+    } catch (e) {
+      emit(InventoryError("Error al crear producto: $e"));
+    }
+  }
+
+  /// Actualiza la información de un producto existente en el catálogo.
+  Future<void> updateProduct(Product updatedProduct) async {
+    try {
+      await repository.updateProduct(updatedProduct);
+      await loadInventory();
+    } catch (e) {
+      debugPrint("Error al actualizar producto: $e");
+      emit(const InventoryError("Error al actualizar producto"));
+    }
+  }
+}
+
+==> lib/presentation/state/inventory_state.dart <==
+import 'package:equatable/equatable.dart';
+import '../../../core/entities/product.dart';
+import '../../../core/entities/stock_status.dart';
+
+/// Estado base para la gestión del inventario y catálogo maestro.
+abstract class InventoryState extends Equatable {
+  const InventoryState();
+
+  @override
+  List<Object?> get props => [];
+}
+
+/// Estado emitido durante la carga inicial o sincronización de datos.
+class InventoryLoading extends InventoryState {}
+
+/// Estado emitido cuando el catálogo y las existencias están disponibles en memoria.
+class InventoryLoaded extends InventoryState {
+  final List<Product> products;
+  final List<StockStatus> stockList;
+  final String? errorMessage;
+
+  const InventoryLoaded({
+    required this.products,
+    required this.stockList,
+    this.errorMessage,
+  });
+
+  @override
+  List<Object?> get props => [products, stockList, errorMessage];
+}
+
+/// Estado emitido cuando ocurre una excepción crítica en la capa de datos.
+class InventoryError extends InventoryState {
+  final String message;
+
+  const InventoryError(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}

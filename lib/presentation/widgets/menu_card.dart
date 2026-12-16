@@ -43,11 +43,7 @@ class MenuCard extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               // Icono con opacidad actualizada
-              Icon(
-                icon, 
-                color: color.withValues(alpha: 0.8), 
-                size: 24
-              ),
+              Icon(icon, color: color.withValues(alpha: 0.8), size: 24),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -75,8 +71,8 @@ class MenuCard extends StatelessWidget {
               ),
               // Chevron derecho con opacidad actualizada
               Icon(
-                Icons.chevron_right, 
-                color: Colors.white.withValues(alpha: 0.2)
+                Icons.chevron_right,
+                color: Colors.white.withValues(alpha: 0.2),
               ),
             ],
           ),
