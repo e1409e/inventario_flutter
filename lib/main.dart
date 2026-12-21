@@ -1,61 +1,67 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'injection_container.dart' as di;
-import 'presentation/screen/dashboard_screen.dart';
+import 'presentation/desktop/desktop_shell.dart';
+import 'presentation/mobile/mobile_shell.dart';
+import 'presentation/shared/app_theme.dart';
+import 'presentation/shared/user_selector_screen.dart';
+import 'presentation/state/auth_cubit.dart';
+import 'presentation/state/auth_state.dart';
 import 'presentation/state/inventory_cubit.dart';
+import 'presentation/state/transactions_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await dotenv.load(fileName: ".env");
+  await dotenv.load(fileName: '.env');
   await di.init();
-
-  runApp(const MyApp());
+  runApp(const InventarioApp());
 }
 
-/// Widget raíz de la aplicación que configura el proveedor de estado y el tema visual.
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class InventarioApp extends StatelessWidget {
+  const InventarioApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final darkScheme = ColorScheme.fromSeed(
-      seedColor: Colors.blueAccent,
-      brightness: Brightness.dark,
-    );
-
-    return BlocProvider(
-      create: (_) => di.sl<InventoryCubit>()..loadInventory(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => di.sl<AuthCubit>()..loadUsers()),
+        BlocProvider(create: (_) => di.sl<InventoryCubit>()),
+        BlocProvider(create: (_) => di.sl<TransactionsCubit>()),
+      ],
       child: MaterialApp(
+        title: 'Triple AAA | Warehouse',
         debugShowCheckedModeBanner: false,
-        title: 'Inventario AAA',
-        themeMode: ThemeMode.dark,
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          colorScheme: darkScheme,
-          scaffoldBackgroundColor: const Color(0xFF121212),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFF121212),
-            elevation: 0,
-            centerTitle: false,
-            titleTextStyle: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          cardTheme: CardThemeData(
-            color: const Color(0xFF1E1E1E),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: Colors.white10, width: 1),
-            ),
-          ),
-        ),
-        home: const DashboardScreen(),
+        theme: buildAppTheme(),
+        home: const _AuthGate(),
       ),
+    );
+  }
+}
+
+class _AuthGate extends StatelessWidget {
+  const _AuthGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthCubit, AuthState>(
+      builder: (context, state) {
+        if (state is AuthLoading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (state is AuthAuthenticated) {
+          final isMobile = Platform.isAndroid || Platform.isIOS;
+          return isMobile
+              ? MobileShell(user: state.activeUser)
+              : DesktopShell(user: state.activeUser);
+        }
+
+        return const UserSelectorScreen();
+      },
     );
   }
 }

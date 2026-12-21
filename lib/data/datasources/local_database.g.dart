@@ -3,747 +3,6 @@
 part of 'local_database.dart';
 
 // ignore_for_file: type=lint
-class $ProductsTableTable extends ProductsTable
-    with TableInfo<$ProductsTableTable, ProductsTableData> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ProductsTableTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 100,
-    ),
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
-  @override
-  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
-    'unit',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _skuMeta = const VerificationMeta('sku');
-  @override
-  late final GeneratedColumn<String> sku = GeneratedColumn<String>(
-    'sku',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _minStockMeta = const VerificationMeta(
-    'minStock',
-  );
-  @override
-  late final GeneratedColumn<double> minStock = GeneratedColumn<double>(
-    'min_stock',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(5.0),
-  );
-  static const VerificationMeta _isActiveMeta = const VerificationMeta(
-    'isActive',
-  );
-  @override
-  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
-    'is_active',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_active" IN (0, 1))',
-    ),
-    defaultValue: const Constant(true),
-  );
-  static const VerificationMeta _isSyncedMeta = const VerificationMeta(
-    'isSynced',
-  );
-  @override
-  late final GeneratedColumn<bool> isSynced = GeneratedColumn<bool>(
-    'is_synced',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_synced" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    name,
-    unit,
-    sku,
-    minStock,
-    isActive,
-    isSynced,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'products_table';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<ProductsTableData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    } else if (isInserting) {
-      context.missing(_idMeta);
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('unit')) {
-      context.handle(
-        _unitMeta,
-        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_unitMeta);
-    }
-    if (data.containsKey('sku')) {
-      context.handle(
-        _skuMeta,
-        sku.isAcceptableOrUnknown(data['sku']!, _skuMeta),
-      );
-    }
-    if (data.containsKey('min_stock')) {
-      context.handle(
-        _minStockMeta,
-        minStock.isAcceptableOrUnknown(data['min_stock']!, _minStockMeta),
-      );
-    }
-    if (data.containsKey('is_active')) {
-      context.handle(
-        _isActiveMeta,
-        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
-      );
-    }
-    if (data.containsKey('is_synced')) {
-      context.handle(
-        _isSyncedMeta,
-        isSynced.isAcceptableOrUnknown(data['is_synced']!, _isSyncedMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  ProductsTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ProductsTableData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      unit: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}unit'],
-      )!,
-      sku: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sku'],
-      ),
-      minStock: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}min_stock'],
-      )!,
-      isActive: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_active'],
-      )!,
-      isSynced: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_synced'],
-      )!,
-    );
-  }
-
-  @override
-  $ProductsTableTable createAlias(String alias) {
-    return $ProductsTableTable(attachedDatabase, alias);
-  }
-}
-
-class ProductsTableData extends DataClass
-    implements Insertable<ProductsTableData> {
-  final String id;
-  final String name;
-  final String unit;
-  final String? sku;
-  final double minStock;
-  final bool isActive;
-  final bool isSynced;
-  const ProductsTableData({
-    required this.id,
-    required this.name,
-    required this.unit,
-    this.sku,
-    required this.minStock,
-    required this.isActive,
-    required this.isSynced,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['name'] = Variable<String>(name);
-    map['unit'] = Variable<String>(unit);
-    if (!nullToAbsent || sku != null) {
-      map['sku'] = Variable<String>(sku);
-    }
-    map['min_stock'] = Variable<double>(minStock);
-    map['is_active'] = Variable<bool>(isActive);
-    map['is_synced'] = Variable<bool>(isSynced);
-    return map;
-  }
-
-  ProductsTableCompanion toCompanion(bool nullToAbsent) {
-    return ProductsTableCompanion(
-      id: Value(id),
-      name: Value(name),
-      unit: Value(unit),
-      sku: sku == null && nullToAbsent ? const Value.absent() : Value(sku),
-      minStock: Value(minStock),
-      isActive: Value(isActive),
-      isSynced: Value(isSynced),
-    );
-  }
-
-  factory ProductsTableData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ProductsTableData(
-      id: serializer.fromJson<String>(json['id']),
-      name: serializer.fromJson<String>(json['name']),
-      unit: serializer.fromJson<String>(json['unit']),
-      sku: serializer.fromJson<String?>(json['sku']),
-      minStock: serializer.fromJson<double>(json['minStock']),
-      isActive: serializer.fromJson<bool>(json['isActive']),
-      isSynced: serializer.fromJson<bool>(json['isSynced']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'name': serializer.toJson<String>(name),
-      'unit': serializer.toJson<String>(unit),
-      'sku': serializer.toJson<String?>(sku),
-      'minStock': serializer.toJson<double>(minStock),
-      'isActive': serializer.toJson<bool>(isActive),
-      'isSynced': serializer.toJson<bool>(isSynced),
-    };
-  }
-
-  ProductsTableData copyWith({
-    String? id,
-    String? name,
-    String? unit,
-    Value<String?> sku = const Value.absent(),
-    double? minStock,
-    bool? isActive,
-    bool? isSynced,
-  }) => ProductsTableData(
-    id: id ?? this.id,
-    name: name ?? this.name,
-    unit: unit ?? this.unit,
-    sku: sku.present ? sku.value : this.sku,
-    minStock: minStock ?? this.minStock,
-    isActive: isActive ?? this.isActive,
-    isSynced: isSynced ?? this.isSynced,
-  );
-  ProductsTableData copyWithCompanion(ProductsTableCompanion data) {
-    return ProductsTableData(
-      id: data.id.present ? data.id.value : this.id,
-      name: data.name.present ? data.name.value : this.name,
-      unit: data.unit.present ? data.unit.value : this.unit,
-      sku: data.sku.present ? data.sku.value : this.sku,
-      minStock: data.minStock.present ? data.minStock.value : this.minStock,
-      isActive: data.isActive.present ? data.isActive.value : this.isActive,
-      isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ProductsTableData(')
-          ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('unit: $unit, ')
-          ..write('sku: $sku, ')
-          ..write('minStock: $minStock, ')
-          ..write('isActive: $isActive, ')
-          ..write('isSynced: $isSynced')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode =>
-      Object.hash(id, name, unit, sku, minStock, isActive, isSynced);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ProductsTableData &&
-          other.id == this.id &&
-          other.name == this.name &&
-          other.unit == this.unit &&
-          other.sku == this.sku &&
-          other.minStock == this.minStock &&
-          other.isActive == this.isActive &&
-          other.isSynced == this.isSynced);
-}
-
-class ProductsTableCompanion extends UpdateCompanion<ProductsTableData> {
-  final Value<String> id;
-  final Value<String> name;
-  final Value<String> unit;
-  final Value<String?> sku;
-  final Value<double> minStock;
-  final Value<bool> isActive;
-  final Value<bool> isSynced;
-  final Value<int> rowid;
-  const ProductsTableCompanion({
-    this.id = const Value.absent(),
-    this.name = const Value.absent(),
-    this.unit = const Value.absent(),
-    this.sku = const Value.absent(),
-    this.minStock = const Value.absent(),
-    this.isActive = const Value.absent(),
-    this.isSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  ProductsTableCompanion.insert({
-    required String id,
-    required String name,
-    required String unit,
-    this.sku = const Value.absent(),
-    this.minStock = const Value.absent(),
-    this.isActive = const Value.absent(),
-    this.isSynced = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : id = Value(id),
-       name = Value(name),
-       unit = Value(unit);
-  static Insertable<ProductsTableData> custom({
-    Expression<String>? id,
-    Expression<String>? name,
-    Expression<String>? unit,
-    Expression<String>? sku,
-    Expression<double>? minStock,
-    Expression<bool>? isActive,
-    Expression<bool>? isSynced,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (name != null) 'name': name,
-      if (unit != null) 'unit': unit,
-      if (sku != null) 'sku': sku,
-      if (minStock != null) 'min_stock': minStock,
-      if (isActive != null) 'is_active': isActive,
-      if (isSynced != null) 'is_synced': isSynced,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  ProductsTableCompanion copyWith({
-    Value<String>? id,
-    Value<String>? name,
-    Value<String>? unit,
-    Value<String?>? sku,
-    Value<double>? minStock,
-    Value<bool>? isActive,
-    Value<bool>? isSynced,
-    Value<int>? rowid,
-  }) {
-    return ProductsTableCompanion(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      unit: unit ?? this.unit,
-      sku: sku ?? this.sku,
-      minStock: minStock ?? this.minStock,
-      isActive: isActive ?? this.isActive,
-      isSynced: isSynced ?? this.isSynced,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<String>(id.value);
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (unit.present) {
-      map['unit'] = Variable<String>(unit.value);
-    }
-    if (sku.present) {
-      map['sku'] = Variable<String>(sku.value);
-    }
-    if (minStock.present) {
-      map['min_stock'] = Variable<double>(minStock.value);
-    }
-    if (isActive.present) {
-      map['is_active'] = Variable<bool>(isActive.value);
-    }
-    if (isSynced.present) {
-      map['is_synced'] = Variable<bool>(isSynced.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ProductsTableCompanion(')
-          ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('unit: $unit, ')
-          ..write('sku: $sku, ')
-          ..write('minStock: $minStock, ')
-          ..write('isActive: $isActive, ')
-          ..write('isSynced: $isSynced, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $StockTableTable extends StockTable
-    with TableInfo<$StockTableTable, StockTableData> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $StockTableTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _productIdMeta = const VerificationMeta(
-    'productId',
-  );
-  @override
-  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
-    'product_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES products_table (id)',
-    ),
-  );
-  static const VerificationMeta _currentQuantityMeta = const VerificationMeta(
-    'currentQuantity',
-  );
-  @override
-  late final GeneratedColumn<double> currentQuantity = GeneratedColumn<double>(
-    'current_quantity',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _lastUpdatedMeta = const VerificationMeta(
-    'lastUpdated',
-  );
-  @override
-  late final GeneratedColumn<DateTime> lastUpdated = GeneratedColumn<DateTime>(
-    'last_updated',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    productId,
-    currentQuantity,
-    lastUpdated,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'stock_table';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<StockTableData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('product_id')) {
-      context.handle(
-        _productIdMeta,
-        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_productIdMeta);
-    }
-    if (data.containsKey('current_quantity')) {
-      context.handle(
-        _currentQuantityMeta,
-        currentQuantity.isAcceptableOrUnknown(
-          data['current_quantity']!,
-          _currentQuantityMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_currentQuantityMeta);
-    }
-    if (data.containsKey('last_updated')) {
-      context.handle(
-        _lastUpdatedMeta,
-        lastUpdated.isAcceptableOrUnknown(
-          data['last_updated']!,
-          _lastUpdatedMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_lastUpdatedMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {productId};
-  @override
-  StockTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return StockTableData(
-      productId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}product_id'],
-      )!,
-      currentQuantity: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}current_quantity'],
-      )!,
-      lastUpdated: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}last_updated'],
-      )!,
-    );
-  }
-
-  @override
-  $StockTableTable createAlias(String alias) {
-    return $StockTableTable(attachedDatabase, alias);
-  }
-}
-
-class StockTableData extends DataClass implements Insertable<StockTableData> {
-  final String productId;
-  final double currentQuantity;
-  final DateTime lastUpdated;
-  const StockTableData({
-    required this.productId,
-    required this.currentQuantity,
-    required this.lastUpdated,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['product_id'] = Variable<String>(productId);
-    map['current_quantity'] = Variable<double>(currentQuantity);
-    map['last_updated'] = Variable<DateTime>(lastUpdated);
-    return map;
-  }
-
-  StockTableCompanion toCompanion(bool nullToAbsent) {
-    return StockTableCompanion(
-      productId: Value(productId),
-      currentQuantity: Value(currentQuantity),
-      lastUpdated: Value(lastUpdated),
-    );
-  }
-
-  factory StockTableData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return StockTableData(
-      productId: serializer.fromJson<String>(json['productId']),
-      currentQuantity: serializer.fromJson<double>(json['currentQuantity']),
-      lastUpdated: serializer.fromJson<DateTime>(json['lastUpdated']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'productId': serializer.toJson<String>(productId),
-      'currentQuantity': serializer.toJson<double>(currentQuantity),
-      'lastUpdated': serializer.toJson<DateTime>(lastUpdated),
-    };
-  }
-
-  StockTableData copyWith({
-    String? productId,
-    double? currentQuantity,
-    DateTime? lastUpdated,
-  }) => StockTableData(
-    productId: productId ?? this.productId,
-    currentQuantity: currentQuantity ?? this.currentQuantity,
-    lastUpdated: lastUpdated ?? this.lastUpdated,
-  );
-  StockTableData copyWithCompanion(StockTableCompanion data) {
-    return StockTableData(
-      productId: data.productId.present ? data.productId.value : this.productId,
-      currentQuantity: data.currentQuantity.present
-          ? data.currentQuantity.value
-          : this.currentQuantity,
-      lastUpdated: data.lastUpdated.present
-          ? data.lastUpdated.value
-          : this.lastUpdated,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('StockTableData(')
-          ..write('productId: $productId, ')
-          ..write('currentQuantity: $currentQuantity, ')
-          ..write('lastUpdated: $lastUpdated')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(productId, currentQuantity, lastUpdated);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is StockTableData &&
-          other.productId == this.productId &&
-          other.currentQuantity == this.currentQuantity &&
-          other.lastUpdated == this.lastUpdated);
-}
-
-class StockTableCompanion extends UpdateCompanion<StockTableData> {
-  final Value<String> productId;
-  final Value<double> currentQuantity;
-  final Value<DateTime> lastUpdated;
-  final Value<int> rowid;
-  const StockTableCompanion({
-    this.productId = const Value.absent(),
-    this.currentQuantity = const Value.absent(),
-    this.lastUpdated = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  StockTableCompanion.insert({
-    required String productId,
-    required double currentQuantity,
-    required DateTime lastUpdated,
-    this.rowid = const Value.absent(),
-  }) : productId = Value(productId),
-       currentQuantity = Value(currentQuantity),
-       lastUpdated = Value(lastUpdated);
-  static Insertable<StockTableData> custom({
-    Expression<String>? productId,
-    Expression<double>? currentQuantity,
-    Expression<DateTime>? lastUpdated,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (productId != null) 'product_id': productId,
-      if (currentQuantity != null) 'current_quantity': currentQuantity,
-      if (lastUpdated != null) 'last_updated': lastUpdated,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  StockTableCompanion copyWith({
-    Value<String>? productId,
-    Value<double>? currentQuantity,
-    Value<DateTime>? lastUpdated,
-    Value<int>? rowid,
-  }) {
-    return StockTableCompanion(
-      productId: productId ?? this.productId,
-      currentQuantity: currentQuantity ?? this.currentQuantity,
-      lastUpdated: lastUpdated ?? this.lastUpdated,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (productId.present) {
-      map['product_id'] = Variable<String>(productId.value);
-    }
-    if (currentQuantity.present) {
-      map['current_quantity'] = Variable<double>(currentQuantity.value);
-    }
-    if (lastUpdated.present) {
-      map['last_updated'] = Variable<DateTime>(lastUpdated.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('StockTableCompanion(')
-          ..write('productId: $productId, ')
-          ..write('currentQuantity: $currentQuantity, ')
-          ..write('lastUpdated: $lastUpdated, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $TransactionsTableTable extends TransactionsTable
     with TableInfo<$TransactionsTableTable, TransactionsTableData> {
   @override
@@ -779,12 +38,33 @@ class $TransactionsTableTable extends TransactionsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Sin Definir'),
+  );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
   @override
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -803,14 +83,16 @@ class $TransactionsTableTable extends TransactionsTable
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'CHECK ("is_synced" IN (0, 1))',
     ),
-    defaultValue: const Constant(false),
+    defaultValue: const Constant(true),
   );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     timestamp,
     type,
+    category,
     description,
+    userId,
     isSynced,
   ];
   @override
@@ -846,6 +128,12 @@ class $TransactionsTableTable extends TransactionsTable
     } else if (isInserting) {
       context.missing(_typeMeta);
     }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
     if (data.containsKey('description')) {
       context.handle(
         _descriptionMeta,
@@ -853,6 +141,12 @@ class $TransactionsTableTable extends TransactionsTable
           data['description']!,
           _descriptionMeta,
         ),
+      );
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
       );
     }
     if (data.containsKey('is_synced')) {
@@ -882,9 +176,17 @@ class $TransactionsTableTable extends TransactionsTable
         DriftSqlType.string,
         data['${effectivePrefix}type'],
       )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
+      ),
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
       ),
       isSynced: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
@@ -904,13 +206,17 @@ class TransactionsTableData extends DataClass
   final String id;
   final DateTime timestamp;
   final String type;
+  final String category;
   final String? description;
+  final String? userId;
   final bool isSynced;
   const TransactionsTableData({
     required this.id,
     required this.timestamp,
     required this.type,
+    required this.category,
     this.description,
+    this.userId,
     required this.isSynced,
   });
   @override
@@ -919,8 +225,12 @@ class TransactionsTableData extends DataClass
     map['id'] = Variable<String>(id);
     map['timestamp'] = Variable<DateTime>(timestamp);
     map['type'] = Variable<String>(type);
+    map['category'] = Variable<String>(category);
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<String>(userId);
     }
     map['is_synced'] = Variable<bool>(isSynced);
     return map;
@@ -931,9 +241,13 @@ class TransactionsTableData extends DataClass
       id: Value(id),
       timestamp: Value(timestamp),
       type: Value(type),
+      category: Value(category),
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
       isSynced: Value(isSynced),
     );
   }
@@ -947,7 +261,9 @@ class TransactionsTableData extends DataClass
       id: serializer.fromJson<String>(json['id']),
       timestamp: serializer.fromJson<DateTime>(json['timestamp']),
       type: serializer.fromJson<String>(json['type']),
+      category: serializer.fromJson<String>(json['category']),
       description: serializer.fromJson<String?>(json['description']),
+      userId: serializer.fromJson<String?>(json['userId']),
       isSynced: serializer.fromJson<bool>(json['isSynced']),
     );
   }
@@ -958,7 +274,9 @@ class TransactionsTableData extends DataClass
       'id': serializer.toJson<String>(id),
       'timestamp': serializer.toJson<DateTime>(timestamp),
       'type': serializer.toJson<String>(type),
+      'category': serializer.toJson<String>(category),
       'description': serializer.toJson<String?>(description),
+      'userId': serializer.toJson<String?>(userId),
       'isSynced': serializer.toJson<bool>(isSynced),
     };
   }
@@ -967,13 +285,17 @@ class TransactionsTableData extends DataClass
     String? id,
     DateTime? timestamp,
     String? type,
+    String? category,
     Value<String?> description = const Value.absent(),
+    Value<String?> userId = const Value.absent(),
     bool? isSynced,
   }) => TransactionsTableData(
     id: id ?? this.id,
     timestamp: timestamp ?? this.timestamp,
     type: type ?? this.type,
+    category: category ?? this.category,
     description: description.present ? description.value : this.description,
+    userId: userId.present ? userId.value : this.userId,
     isSynced: isSynced ?? this.isSynced,
   );
   TransactionsTableData copyWithCompanion(TransactionsTableCompanion data) {
@@ -981,9 +303,11 @@ class TransactionsTableData extends DataClass
       id: data.id.present ? data.id.value : this.id,
       timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
       type: data.type.present ? data.type.value : this.type,
+      category: data.category.present ? data.category.value : this.category,
       description: data.description.present
           ? data.description.value
           : this.description,
+      userId: data.userId.present ? data.userId.value : this.userId,
       isSynced: data.isSynced.present ? data.isSynced.value : this.isSynced,
     );
   }
@@ -994,14 +318,17 @@ class TransactionsTableData extends DataClass
           ..write('id: $id, ')
           ..write('timestamp: $timestamp, ')
           ..write('type: $type, ')
+          ..write('category: $category, ')
           ..write('description: $description, ')
+          ..write('userId: $userId, ')
           ..write('isSynced: $isSynced')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, timestamp, type, description, isSynced);
+  int get hashCode =>
+      Object.hash(id, timestamp, type, category, description, userId, isSynced);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1009,7 +336,9 @@ class TransactionsTableData extends DataClass
           other.id == this.id &&
           other.timestamp == this.timestamp &&
           other.type == this.type &&
+          other.category == this.category &&
           other.description == this.description &&
+          other.userId == this.userId &&
           other.isSynced == this.isSynced);
 }
 
@@ -1018,14 +347,18 @@ class TransactionsTableCompanion
   final Value<String> id;
   final Value<DateTime> timestamp;
   final Value<String> type;
+  final Value<String> category;
   final Value<String?> description;
+  final Value<String?> userId;
   final Value<bool> isSynced;
   final Value<int> rowid;
   const TransactionsTableCompanion({
     this.id = const Value.absent(),
     this.timestamp = const Value.absent(),
     this.type = const Value.absent(),
+    this.category = const Value.absent(),
     this.description = const Value.absent(),
+    this.userId = const Value.absent(),
     this.isSynced = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1033,7 +366,9 @@ class TransactionsTableCompanion
     required String id,
     required DateTime timestamp,
     required String type,
+    this.category = const Value.absent(),
     this.description = const Value.absent(),
+    this.userId = const Value.absent(),
     this.isSynced = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1043,7 +378,9 @@ class TransactionsTableCompanion
     Expression<String>? id,
     Expression<DateTime>? timestamp,
     Expression<String>? type,
+    Expression<String>? category,
     Expression<String>? description,
+    Expression<String>? userId,
     Expression<bool>? isSynced,
     Expression<int>? rowid,
   }) {
@@ -1051,7 +388,9 @@ class TransactionsTableCompanion
       if (id != null) 'id': id,
       if (timestamp != null) 'timestamp': timestamp,
       if (type != null) 'type': type,
+      if (category != null) 'category': category,
       if (description != null) 'description': description,
+      if (userId != null) 'user_id': userId,
       if (isSynced != null) 'is_synced': isSynced,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1061,7 +400,9 @@ class TransactionsTableCompanion
     Value<String>? id,
     Value<DateTime>? timestamp,
     Value<String>? type,
+    Value<String>? category,
     Value<String?>? description,
+    Value<String?>? userId,
     Value<bool>? isSynced,
     Value<int>? rowid,
   }) {
@@ -1069,7 +410,9 @@ class TransactionsTableCompanion
       id: id ?? this.id,
       timestamp: timestamp ?? this.timestamp,
       type: type ?? this.type,
+      category: category ?? this.category,
       description: description ?? this.description,
+      userId: userId ?? this.userId,
       isSynced: isSynced ?? this.isSynced,
       rowid: rowid ?? this.rowid,
     );
@@ -1087,8 +430,14 @@ class TransactionsTableCompanion
     if (type.present) {
       map['type'] = Variable<String>(type.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (isSynced.present) {
       map['is_synced'] = Variable<bool>(isSynced.value);
@@ -1105,7 +454,9 @@ class TransactionsTableCompanion
           ..write('id: $id, ')
           ..write('timestamp: $timestamp, ')
           ..write('type: $type, ')
+          ..write('category: $category, ')
           ..write('description: $description, ')
+          ..write('userId: $userId, ')
           ..write('isSynced: $isSynced, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1489,8 +840,6 @@ class TransactionItemsTableCompanion
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
-  late final $ProductsTableTable productsTable = $ProductsTableTable(this);
-  late final $StockTableTable stockTable = $StockTableTable(this);
   late final $TransactionsTableTable transactionsTable =
       $TransactionsTableTable(this);
   late final $TransactionItemsTableTable transactionItemsTable =
@@ -1500,657 +849,19 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-    productsTable,
-    stockTable,
     transactionsTable,
     transactionItemsTable,
   ];
 }
 
-typedef $$ProductsTableTableCreateCompanionBuilder =
-    ProductsTableCompanion Function({
-      required String id,
-      required String name,
-      required String unit,
-      Value<String?> sku,
-      Value<double> minStock,
-      Value<bool> isActive,
-      Value<bool> isSynced,
-      Value<int> rowid,
-    });
-typedef $$ProductsTableTableUpdateCompanionBuilder =
-    ProductsTableCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<String> unit,
-      Value<String?> sku,
-      Value<double> minStock,
-      Value<bool> isActive,
-      Value<bool> isSynced,
-      Value<int> rowid,
-    });
-
-final class $$ProductsTableTableReferences
-    extends
-        BaseReferences<
-          _$LocalDatabase,
-          $ProductsTableTable,
-          ProductsTableData
-        > {
-  $$ProductsTableTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static MultiTypedResultKey<$StockTableTable, List<StockTableData>>
-  _stockTableRefsTable(_$LocalDatabase db) => MultiTypedResultKey.fromTable(
-    db.stockTable,
-    aliasName: $_aliasNameGenerator(
-      db.productsTable.id,
-      db.stockTable.productId,
-    ),
-  );
-
-  $$StockTableTableProcessedTableManager get stockTableRefs {
-    final manager = $$StockTableTableTableManager(
-      $_db,
-      $_db.stockTable,
-    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_stockTableRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$ProductsTableTableFilterComposer
-    extends Composer<_$LocalDatabase, $ProductsTableTable> {
-  $$ProductsTableTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get unit => $composableBuilder(
-    column: $table.unit,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get sku => $composableBuilder(
-    column: $table.sku,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get minStock => $composableBuilder(
-    column: $table.minStock,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isActive => $composableBuilder(
-    column: $table.isActive,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isSynced => $composableBuilder(
-    column: $table.isSynced,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  Expression<bool> stockTableRefs(
-    Expression<bool> Function($$StockTableTableFilterComposer f) f,
-  ) {
-    final $$StockTableTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stockTable,
-      getReferencedColumn: (t) => t.productId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StockTableTableFilterComposer(
-            $db: $db,
-            $table: $db.stockTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$ProductsTableTableOrderingComposer
-    extends Composer<_$LocalDatabase, $ProductsTableTable> {
-  $$ProductsTableTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get unit => $composableBuilder(
-    column: $table.unit,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get sku => $composableBuilder(
-    column: $table.sku,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get minStock => $composableBuilder(
-    column: $table.minStock,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isActive => $composableBuilder(
-    column: $table.isActive,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isSynced => $composableBuilder(
-    column: $table.isSynced,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$ProductsTableTableAnnotationComposer
-    extends Composer<_$LocalDatabase, $ProductsTableTable> {
-  $$ProductsTableTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<String> get unit =>
-      $composableBuilder(column: $table.unit, builder: (column) => column);
-
-  GeneratedColumn<String> get sku =>
-      $composableBuilder(column: $table.sku, builder: (column) => column);
-
-  GeneratedColumn<double> get minStock =>
-      $composableBuilder(column: $table.minStock, builder: (column) => column);
-
-  GeneratedColumn<bool> get isActive =>
-      $composableBuilder(column: $table.isActive, builder: (column) => column);
-
-  GeneratedColumn<bool> get isSynced =>
-      $composableBuilder(column: $table.isSynced, builder: (column) => column);
-
-  Expression<T> stockTableRefs<T extends Object>(
-    Expression<T> Function($$StockTableTableAnnotationComposer a) f,
-  ) {
-    final $$StockTableTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stockTable,
-      getReferencedColumn: (t) => t.productId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StockTableTableAnnotationComposer(
-            $db: $db,
-            $table: $db.stockTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$ProductsTableTableTableManager
-    extends
-        RootTableManager<
-          _$LocalDatabase,
-          $ProductsTableTable,
-          ProductsTableData,
-          $$ProductsTableTableFilterComposer,
-          $$ProductsTableTableOrderingComposer,
-          $$ProductsTableTableAnnotationComposer,
-          $$ProductsTableTableCreateCompanionBuilder,
-          $$ProductsTableTableUpdateCompanionBuilder,
-          (ProductsTableData, $$ProductsTableTableReferences),
-          ProductsTableData,
-          PrefetchHooks Function({bool stockTableRefs})
-        > {
-  $$ProductsTableTableTableManager(
-    _$LocalDatabase db,
-    $ProductsTableTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$ProductsTableTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$ProductsTableTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$ProductsTableTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String> unit = const Value.absent(),
-                Value<String?> sku = const Value.absent(),
-                Value<double> minStock = const Value.absent(),
-                Value<bool> isActive = const Value.absent(),
-                Value<bool> isSynced = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => ProductsTableCompanion(
-                id: id,
-                name: name,
-                unit: unit,
-                sku: sku,
-                minStock: minStock,
-                isActive: isActive,
-                isSynced: isSynced,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String id,
-                required String name,
-                required String unit,
-                Value<String?> sku = const Value.absent(),
-                Value<double> minStock = const Value.absent(),
-                Value<bool> isActive = const Value.absent(),
-                Value<bool> isSynced = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => ProductsTableCompanion.insert(
-                id: id,
-                name: name,
-                unit: unit,
-                sku: sku,
-                minStock: minStock,
-                isActive: isActive,
-                isSynced: isSynced,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable(table),
-                  $$ProductsTableTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({stockTableRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (stockTableRefs) db.stockTable],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (stockTableRefs)
-                    await $_getPrefetchedData<
-                      ProductsTableData,
-                      $ProductsTableTable,
-                      StockTableData
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ProductsTableTableReferences
-                          ._stockTableRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ProductsTableTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).stockTableRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.productId == item.id),
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$ProductsTableTableProcessedTableManager =
-    ProcessedTableManager<
-      _$LocalDatabase,
-      $ProductsTableTable,
-      ProductsTableData,
-      $$ProductsTableTableFilterComposer,
-      $$ProductsTableTableOrderingComposer,
-      $$ProductsTableTableAnnotationComposer,
-      $$ProductsTableTableCreateCompanionBuilder,
-      $$ProductsTableTableUpdateCompanionBuilder,
-      (ProductsTableData, $$ProductsTableTableReferences),
-      ProductsTableData,
-      PrefetchHooks Function({bool stockTableRefs})
-    >;
-typedef $$StockTableTableCreateCompanionBuilder =
-    StockTableCompanion Function({
-      required String productId,
-      required double currentQuantity,
-      required DateTime lastUpdated,
-      Value<int> rowid,
-    });
-typedef $$StockTableTableUpdateCompanionBuilder =
-    StockTableCompanion Function({
-      Value<String> productId,
-      Value<double> currentQuantity,
-      Value<DateTime> lastUpdated,
-      Value<int> rowid,
-    });
-
-final class $$StockTableTableReferences
-    extends BaseReferences<_$LocalDatabase, $StockTableTable, StockTableData> {
-  $$StockTableTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $ProductsTableTable _productIdTable(_$LocalDatabase db) =>
-      db.productsTable.createAlias(
-        $_aliasNameGenerator(db.stockTable.productId, db.productsTable.id),
-      );
-
-  $$ProductsTableTableProcessedTableManager get productId {
-    final $_column = $_itemColumn<String>('product_id')!;
-
-    final manager = $$ProductsTableTableTableManager(
-      $_db,
-      $_db.productsTable,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$StockTableTableFilterComposer
-    extends Composer<_$LocalDatabase, $StockTableTable> {
-  $$StockTableTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<double> get currentQuantity => $composableBuilder(
-    column: $table.currentQuantity,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get lastUpdated => $composableBuilder(
-    column: $table.lastUpdated,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$ProductsTableTableFilterComposer get productId {
-    final $$ProductsTableTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.productId,
-      referencedTable: $db.productsTable,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ProductsTableTableFilterComposer(
-            $db: $db,
-            $table: $db.productsTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$StockTableTableOrderingComposer
-    extends Composer<_$LocalDatabase, $StockTableTable> {
-  $$StockTableTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<double> get currentQuantity => $composableBuilder(
-    column: $table.currentQuantity,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get lastUpdated => $composableBuilder(
-    column: $table.lastUpdated,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$ProductsTableTableOrderingComposer get productId {
-    final $$ProductsTableTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.productId,
-      referencedTable: $db.productsTable,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ProductsTableTableOrderingComposer(
-            $db: $db,
-            $table: $db.productsTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$StockTableTableAnnotationComposer
-    extends Composer<_$LocalDatabase, $StockTableTable> {
-  $$StockTableTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<double> get currentQuantity => $composableBuilder(
-    column: $table.currentQuantity,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get lastUpdated => $composableBuilder(
-    column: $table.lastUpdated,
-    builder: (column) => column,
-  );
-
-  $$ProductsTableTableAnnotationComposer get productId {
-    final $$ProductsTableTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.productId,
-      referencedTable: $db.productsTable,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ProductsTableTableAnnotationComposer(
-            $db: $db,
-            $table: $db.productsTable,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$StockTableTableTableManager
-    extends
-        RootTableManager<
-          _$LocalDatabase,
-          $StockTableTable,
-          StockTableData,
-          $$StockTableTableFilterComposer,
-          $$StockTableTableOrderingComposer,
-          $$StockTableTableAnnotationComposer,
-          $$StockTableTableCreateCompanionBuilder,
-          $$StockTableTableUpdateCompanionBuilder,
-          (StockTableData, $$StockTableTableReferences),
-          StockTableData,
-          PrefetchHooks Function({bool productId})
-        > {
-  $$StockTableTableTableManager(_$LocalDatabase db, $StockTableTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$StockTableTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$StockTableTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$StockTableTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> productId = const Value.absent(),
-                Value<double> currentQuantity = const Value.absent(),
-                Value<DateTime> lastUpdated = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => StockTableCompanion(
-                productId: productId,
-                currentQuantity: currentQuantity,
-                lastUpdated: lastUpdated,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String productId,
-                required double currentQuantity,
-                required DateTime lastUpdated,
-                Value<int> rowid = const Value.absent(),
-              }) => StockTableCompanion.insert(
-                productId: productId,
-                currentQuantity: currentQuantity,
-                lastUpdated: lastUpdated,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable(table),
-                  $$StockTableTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({productId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (productId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.productId,
-                                referencedTable: $$StockTableTableReferences
-                                    ._productIdTable(db),
-                                referencedColumn: $$StockTableTableReferences
-                                    ._productIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$StockTableTableProcessedTableManager =
-    ProcessedTableManager<
-      _$LocalDatabase,
-      $StockTableTable,
-      StockTableData,
-      $$StockTableTableFilterComposer,
-      $$StockTableTableOrderingComposer,
-      $$StockTableTableAnnotationComposer,
-      $$StockTableTableCreateCompanionBuilder,
-      $$StockTableTableUpdateCompanionBuilder,
-      (StockTableData, $$StockTableTableReferences),
-      StockTableData,
-      PrefetchHooks Function({bool productId})
-    >;
 typedef $$TransactionsTableTableCreateCompanionBuilder =
     TransactionsTableCompanion Function({
       required String id,
       required DateTime timestamp,
       required String type,
+      Value<String> category,
       Value<String?> description,
+      Value<String?> userId,
       Value<bool> isSynced,
       Value<int> rowid,
     });
@@ -2159,7 +870,9 @@ typedef $$TransactionsTableTableUpdateCompanionBuilder =
       Value<String> id,
       Value<DateTime> timestamp,
       Value<String> type,
+      Value<String> category,
       Value<String?> description,
+      Value<String?> userId,
       Value<bool> isSynced,
       Value<int> rowid,
     });
@@ -2184,10 +897,8 @@ final class $$TransactionsTableTableReferences
   _transactionItemsTableRefsTable(_$LocalDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.transactionItemsTable,
-        aliasName: $_aliasNameGenerator(
-          db.transactionsTable.id,
-          db.transactionItemsTable.transactionId,
-        ),
+        aliasName:
+            'transactions_table__id__transaction_items_table__transaction_id',
       );
 
   $$TransactionItemsTableTableProcessedTableManager
@@ -2230,8 +941,18 @@ class $$TransactionsTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get description => $composableBuilder(
     column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2291,8 +1012,18 @@ class $$TransactionsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get description => $composableBuilder(
     column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2320,10 +1051,16 @@ class $$TransactionsTableTableAnnotationComposer
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
   GeneratedColumn<String> get description => $composableBuilder(
     column: $table.description,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<bool> get isSynced =>
       $composableBuilder(column: $table.isSynced, builder: (column) => column);
@@ -2391,14 +1128,18 @@ class $$TransactionsTableTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<DateTime> timestamp = const Value.absent(),
                 Value<String> type = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
                 Value<bool> isSynced = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsTableCompanion(
                 id: id,
                 timestamp: timestamp,
                 type: type,
+                category: category,
                 description: description,
+                userId: userId,
                 isSynced: isSynced,
                 rowid: rowid,
               ),
@@ -2407,21 +1148,27 @@ class $$TransactionsTableTableTableManager
                 required String id,
                 required DateTime timestamp,
                 required String type,
+                Value<String> category = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<String?> userId = const Value.absent(),
                 Value<bool> isSynced = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsTableCompanion.insert(
                 id: id,
                 timestamp: timestamp,
                 type: type,
+                category: category,
                 description: description,
+                userId: userId,
                 isSynced: isSynced,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$TransactionsTableTable, TransactionsTableData>(
+                    table,
+                  ),
                   $$TransactionsTableTableReferences(db, table, e),
                 ),
               )
@@ -2436,10 +1183,11 @@ class $$TransactionsTableTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (transactionItemsTableRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       TransactionsTableData,
                       $TransactionsTableTable,
-                      TransactionItemsTableData
+                      TransactionItemsTableData,
+                      $TransactionItemsTableTable
                     >(
                       currentTable: table,
                       referencedTable: $$TransactionsTableTableReferences
@@ -2450,10 +1198,8 @@ class $$TransactionsTableTableTableManager
                             table,
                             p0,
                           ).transactionItemsTableRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.transactionId == item.id,
-                          ),
+                      currentColumn: 'id',
+                      referencedColumn: 'transaction_id',
                       typedResults: items,
                     ),
                 ];
@@ -2510,10 +1256,7 @@ final class $$TransactionItemsTableTableReferences
 
   static $TransactionsTableTable _transactionIdTable(_$LocalDatabase db) =>
       db.transactionsTable.createAlias(
-        $_aliasNameGenerator(
-          db.transactionItemsTable.transactionId,
-          db.transactionsTable.id,
-        ),
+        'transaction_items_table__transaction_id__transactions_table__id',
       );
 
   $$TransactionsTableTableProcessedTableManager get transactionId {
@@ -2753,7 +1496,10 @@ class $$TransactionItemsTableTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $TransactionItemsTableTable,
+                    TransactionItemsTableData
+                  >(table),
                   $$TransactionItemsTableTableReferences(db, table, e),
                 ),
               )
@@ -2823,10 +1569,6 @@ typedef $$TransactionItemsTableTableProcessedTableManager =
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
   $LocalDatabaseManager(this._db);
-  $$ProductsTableTableTableManager get productsTable =>
-      $$ProductsTableTableTableManager(_db, _db.productsTable);
-  $$StockTableTableTableManager get stockTable =>
-      $$StockTableTableTableManager(_db, _db.stockTable);
   $$TransactionsTableTableTableManager get transactionsTable =>
       $$TransactionsTableTableTableManager(_db, _db.transactionsTable);
   $$TransactionItemsTableTableTableManager get transactionItemsTable =>

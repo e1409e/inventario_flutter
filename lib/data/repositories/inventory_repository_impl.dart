@@ -1,10 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import '../../core/audit/inventory_audit_hook.dart';
 import '../../core/entities/inventory_transaction.dart';
 import '../../core/entities/paginated_transactions.dart';
 import '../../core/entities/product.dart';
 import '../../core/entities/stock_status.dart';
-import '../../core/entities/transaction_item.dart';
 import '../../core/repositories/inventory_repository.dart';
 import '../datasources/local_database.dart';
 import '../datasources/remote_datasource.dart';
@@ -12,64 +11,61 @@ import '../models/product_model.dart';
 import '../models/stock_model.dart';
 import '../models/transaction_model.dart';
 
-/// Implementación principal de [InventoryRepository].
-/// Centraliza las operaciones en tiempo real sobre Turso y emplea [LocalDatabase]
-/// como bóveda de archivo histórico y contingencia local.
 class InventoryRepositoryImpl implements InventoryRepository {
   final LocalDatabase localDb;
   final RemoteDataSource remoteDataSource;
+  final InventoryAuditHook auditHook;
 
   InventoryRepositoryImpl({
     required this.localDb,
     required this.remoteDataSource,
+    this.auditHook = const NoOpAuditHook(),
   });
 
-  // --- GESTIÓN DE PRODUCTOS ---
+  // --- CATÁLOGO DE PRODUCTOS (TURSO) ---
+
+ @override
+Future<List<Product>> getAllProducts() async {
+  final remoteJson = await remoteDataSource.fetchProducts();
+  return remoteJson.map<Product>((e) => ProductModel.fromJson(e)).toList();
+}
 
   @override
-  Future<List<Product>> getAllProducts() async {
-    try {
-      final remoteJson = await remoteDataSource.fetchProducts();
-      return remoteJson.map((e) => ProductModel.fromJson(e)).toList();
-    } catch (e) {
-      debugPrint("Contingencia activada en getAllProducts (lectura local): $e");
-      final localData = await localDb.select(localDb.productsTable).get();
-      return localData.map((e) => ProductModel.fromDrift(e)).toList();
-    }
-  }
-
-  @override
-  Future<void> saveProduct(Product product) async {
+  Future<void> saveProduct(Product product, {String? userId}) async {
     final model = ProductModel(
       id: product.id,
       name: product.name,
       unit: product.unit,
       sku: product.sku,
-      isSynced: true,
-    );
-
-    await remoteDataSource.uploadProduct(model.toJson());
-  }
-
-  @override
-  Future<void> updateProduct(Product product) async {
-    final model = ProductModel(
-      id: product.id,
-      name: product.name,
-      unit: product.unit,
-      sku: product.sku,
-      minStock: product.minStock,
+      minStock: product.minStock ?? 5.0,
       isActive: product.isActive,
-      isSynced: true,
     );
 
     await remoteDataSource.uploadProduct(model.toJson());
+    await auditHook.onProductSaved(model, isNew: true, userId: userId);
   }
 
-  // --- GESTIÓN DE EXISTENCIAS Y MOVIMIENTOS ---
+  @override
+  Future<void> updateProduct(Product product, {String? userId}) async {
+    final model = ProductModel(
+      id: product.id,
+      name: product.name,
+      unit: product.unit,
+      sku: product.sku,
+      minStock: product.minStock ?? 5.0,
+      isActive: product.isActive,
+    );
+
+    await remoteDataSource.uploadProduct(model.toJson());
+    await auditHook.onProductSaved(model, isNew: false, userId: userId);
+  }
+
+  // --- EXISTENCIAS Y MOVIMIENTOS (TURSO) ---
 
   @override
-  Future<void> registerTransaction(InventoryTransaction transaction) async {
+  Future<Map<String, double>> registerTransaction(
+    InventoryTransaction transaction,
+  ) async {
     final txModel = TransactionModel(
       id: transaction.id,
       timestamp: transaction.timestamp,
@@ -77,34 +73,20 @@ class InventoryRepositoryImpl implements InventoryRepository {
       category: transaction.category,
       description: transaction.description,
       items: transaction.items,
+      userId: transaction.userId,
       isSynced: true,
     );
 
-    await remoteDataSource.uploadTransaction(txModel.toJson());
+    final reconciled = await remoteDataSource.uploadTransaction(txModel.toJson());
+    await auditHook.onTransactionCreated(txModel);
+    return reconciled;
   }
 
-  @override
-  Future<StockStatus?> getStockByProduct(String productId) async {
-    final data = await (localDb.select(
-      localDb.stockTable,
-    )..where((s) => s.productId.equals(productId))).getSingleOrNull();
-    return data != null ? StockModel.fromDrift(data) : null;
-  }
-
-  @override
-  Future<List<StockStatus>> getAllStockStatus() async {
-    try {
-      final remoteJson = await remoteDataSource.fetchStockStatus();
-      return remoteJson.map((e) => StockModel.fromJson(e)).toList();
-    } catch (e) {
-      debugPrint(
-        "Contingencia activada en getAllStockStatus (lectura local): $e",
-      );
-      final data = await localDb.select(localDb.stockTable).get();
-      return data.map((e) => StockModel.fromDrift(e)).toList();
-    }
-  }
-
+@override
+Future<List<StockStatus>> getAllStockStatus() async {
+  final remoteJson = await remoteDataSource.fetchStockStatus();
+  return remoteJson.map<StockStatus>((e) => StockModel.fromJson(e)).toList();
+}
   @override
   Future<PaginatedTransactions> getTransactionsPaginated({
     required int page,
@@ -129,36 +111,11 @@ class InventoryRepositoryImpl implements InventoryRepository {
     final int total = (result['total'] as num?)?.toInt() ?? 0;
     final List rawList = (result['transactions'] as List?) ?? [];
 
-    final transactions = rawList.map((txJson) {
-      final rawTime = txJson['timestamp'];
-      final parsedTime = rawTime is String
-          ? DateTime.tryParse(rawTime) ?? DateTime.now()
-          : DateTime.now();
-
-      final List itemsList = (txJson['items'] as List?) ?? [];
-
-      return InventoryTransaction(
-        id: txJson['id'].toString(),
-        timestamp: parsedTime,
-        type: txJson['type'] == 'inbound'
-            ? TransactionType.inbound
-            : TransactionType.outbound,
-        category:
-            txJson['category']?.toString() ??
-            TransactionCategories.defaultCategory,
-        description: txJson['description']?.toString() ?? "Sin descripcion",
-        isSynced: true,
-        items: itemsList
-            .map(
-              (item) => TransactionItem(
-                productId: item['product_id'].toString(),
-                productName: item['product_name'].toString(),
-                quantity: (item['quantity'] as num).toDouble(),
-              ),
-            )
-            .toList(),
-      );
-    }).toList();
+    final transactions = rawList
+    .map<InventoryTransaction>(
+      (txJson) => TransactionModel.fromJson(txJson as Map<String, dynamic>),
+    )
+    .toList();
 
     return PaginatedTransactions(
       items: transactions,
@@ -194,54 +151,28 @@ class InventoryRepositoryImpl implements InventoryRepository {
     }).toList();
   }
 
-  // --- MANTENIMIENTO Y BÓVEDA DE RESPALDO LOCAL ---
+  // --- BÓVEDA DE RESPALDO HISTÓRICO (SQLITE LOCAL) ---
 
-  @override
-  Future<List<InventoryTransaction>> getTransactionsOlderThan(
-    DateTime cutoffDate,
-  ) async {
-    final cutoffIso = cutoffDate.toIso8601String();
-    final rawList = await remoteDataSource.fetchTransactionsOlderThan(
-      cutoffIso,
-    );
+@override
+Future<List<InventoryTransaction>> getTransactionsOlderThan(
+  DateTime cutoffDate,
+) async {
+  final cutoffIso = cutoffDate.toIso8601String();
+  final rawList = await remoteDataSource.fetchTransactionsOlderThan(
+    cutoffIso,
+  );
 
-    return rawList.map((txJson) {
-      final rawTime = txJson['timestamp'];
-      final parsedTime = rawTime is String
-          ? DateTime.tryParse(rawTime) ?? DateTime.now()
-          : DateTime.now();
-
-      final List itemsList = (txJson['items'] as List?) ?? [];
-
-      return InventoryTransaction(
-        id: txJson['id'].toString(),
-        timestamp: parsedTime,
-        type: txJson['type'] == 'inbound'
-            ? TransactionType.inbound
-            : TransactionType.outbound,
-        category:
-            txJson['category']?.toString() ??
-            TransactionCategories.defaultCategory,
-        description: txJson['description']?.toString() ?? "Sin descripcion",
-        isSynced: true,
-        items: itemsList
-            .map(
-              (item) => TransactionItem(
-                productId: item['product_id'].toString(),
-                productName: item['product_name'].toString(),
-                quantity: (item['quantity'] as num).toDouble(),
-              ),
-            )
-            .toList(),
-      );
-    }).toList();
-  }
+  return rawList
+      .map<InventoryTransaction>((txJson) => TransactionModel.fromJson(txJson))
+      .toList();
+}
 
   @override
   Future<int> archiveLocallyAndDeleteFromCloud(
     List<InventoryTransaction> oldTransactions,
-    DateTime cutoffDate,
-  ) async {
+    DateTime cutoffDate, {
+    String? userId,
+  }) async {
     await localDb.transaction(() async {
       for (final tx in oldTransactions) {
         final txModel = TransactionModel(
@@ -251,6 +182,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
           category: tx.category,
           description: tx.description,
           items: tx.items,
+          userId: tx.userId,
           isSynced: true,
         );
 
@@ -270,6 +202,15 @@ class InventoryRepositoryImpl implements InventoryRepository {
     });
 
     final cutoffIso = cutoffDate.toIso8601String();
-    return await remoteDataSource.deleteTransactionsOlderThan(cutoffIso);
+    final deletedCount =
+        await remoteDataSource.deleteTransactionsOlderThan(cutoffIso);
+
+    await auditHook.onHistoricalPurge(
+      archivedCount: deletedCount,
+      cutoffDate: cutoffDate,
+      userId: userId,
+    );
+
+    return deletedCount;
   }
 }
