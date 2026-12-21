@@ -1,16 +1,19 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
 import 'package:libsql_dart/libsql_dart.dart';
+import 'core/audit/inventory_audit_hook.dart';
+import 'core/repositories/auth_repository.dart';
 import 'core/repositories/inventory_repository.dart';
 import 'data/datasources/local_database.dart';
 import 'data/datasources/remote_datasource.dart';
+import 'data/repositories/auth_repository_impl.dart';
 import 'data/repositories/inventory_repository_impl.dart';
+import 'presentation/state/auth_cubit.dart';
 import 'presentation/state/inventory_cubit.dart';
+import 'presentation/state/transactions_cubit.dart';
 
-/// Instancia global del localizador de servicios (Service Locator).
 final sl = GetIt.instance;
 
-/// Inicializa las conexiones de base de datos y registra las dependencias de la aplicación.
 Future<void> init() async {
   final tursoUrl = dotenv.env['TURSO_URL'] ?? '';
   final tursoToken = dotenv.env['TURSO_TOKEN'] ?? '';
@@ -24,17 +27,29 @@ Future<void> init() async {
   final tursoClient = LibsqlClient(tursoUrl, authToken: tursoToken);
   await tursoClient.connect();
 
-  // Fuentes de datos (Data Sources)
+  // Fuentes de datos
   sl.registerLazySingleton(() => LocalDatabase());
   sl.registerLazySingleton<RemoteDataSource>(
     () => TursoDataSource(tursoClient),
   );
 
+  // Hook de auditoría (extensible en el futuro sin modificar repositorios)
+  sl.registerLazySingleton<InventoryAuditHook>(() => const NoOpAuditHook());
+
   // Repositorios
+  sl.registerLazySingleton<AuthRepository>(
+    () => AuthRepositoryImpl(remoteDataSource: sl()),
+  );
   sl.registerLazySingleton<InventoryRepository>(
-    () => InventoryRepositoryImpl(localDb: sl(), remoteDataSource: sl()),
+    () => InventoryRepositoryImpl(
+      localDb: sl(),
+      remoteDataSource: sl(),
+      auditHook: sl(),
+    ),
   );
 
-  // Gestión de estado (Cubits)
+  // Cubits
+  sl.registerFactory(() => AuthCubit(authRepository: sl()));
   sl.registerFactory(() => InventoryCubit(repository: sl()));
+  sl.registerFactory(() => TransactionsCubit(repository: sl()));
 }

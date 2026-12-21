@@ -1,21 +1,9 @@
-/// Representa un producto dentro del catálogo maestro del almacén.
 class Product {
-  /// Identificador único universal (UUID v4).
   final String id;
-
-  /// Nombre descriptivo comercial del producto.
   final String name;
-
-  /// Unidad de medida o empaque (ej. 'Unidad', 'Caja', 'Bulto', 'Kg').
   final String unit;
-
-  /// Código interno de referencia (IPN / SKU) o código de barras.
   final String? sku;
-
-  /// Umbral mínimo de existencias para alertas de reabastecimiento.
   final double? minStock;
-
-  /// Indica si el producto se encuentra activo en el catálogo (borrado lógico).
   final bool isActive;
 
   const Product({
@@ -27,16 +15,14 @@ class Product {
     this.isActive = true,
   });
 
-  /// Crea una instancia vacía con valores predeterminados para formularios.
   const Product.empty()
-    : id = '',
-      name = '',
-      unit = 'Unidad',
-      sku = null,
-      minStock = 5.0,
-      isActive = true;
+      : id = '',
+        name = '',
+        unit = 'unidad',
+        sku = null,
+        minStock = 5.0,
+        isActive = true;
 
-  /// Retorna una nueva instancia de [Product] con las propiedades actualizadas.
   Product copyWith({
     String? name,
     String? unit,

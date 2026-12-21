@@ -3,7 +3,6 @@ import '../../core/entities/inventory_transaction.dart';
 import '../../core/entities/transaction_item.dart';
 import '../datasources/local_database.dart';
 
-/// Modelo de datos para serializar y persistir instancias de [InventoryTransaction].
 class TransactionModel extends InventoryTransaction {
   const TransactionModel({
     required super.id,
@@ -13,9 +12,40 @@ class TransactionModel extends InventoryTransaction {
     required super.description,
     required super.items,
     super.isSynced = true,
+    super.userId,
   });
 
-  /// Convierte la transacción a un mapa JSON estructurado para su envío a Turso.
+  factory TransactionModel.fromJson(Map<String, dynamic> json) {
+    final rawTime = json['timestamp'];
+    final parsedTime = rawTime is String
+        ? (DateTime.tryParse(rawTime)?.toLocal() ?? DateTime.now())
+        : DateTime.now();
+
+    final List itemsList = (json['items'] as List?) ?? [];
+
+    return TransactionModel(
+      id: json['id'].toString(),
+      timestamp: parsedTime,
+      type: json['type'] == 'inbound'
+          ? TransactionType.inbound
+          : TransactionType.outbound,
+      category: json['category']?.toString() ??
+          TransactionCategories.defaultCategory,
+      description: json['description']?.toString() ?? 'Sin descripcion',
+      isSynced: true,
+      userId: json['user_id']?.toString(),
+      items: itemsList
+          .map(
+            (item) => TransactionItem(
+              productId: item['product_id'].toString(),
+              productName: item['product_name'].toString(),
+              quantity: (item['quantity'] as num).toDouble(),
+            ),
+          )
+          .toList(),
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -23,6 +53,7 @@ class TransactionModel extends InventoryTransaction {
       'type': type == TransactionType.inbound ? 'inbound' : 'outbound',
       'category': category,
       'description': description,
+      'user_id': userId,
       'is_synced': isSynced,
       'items': items
           .map(
@@ -36,18 +67,18 @@ class TransactionModel extends InventoryTransaction {
     };
   }
 
-  /// Convierte la cabecera de la transacción en una entidad compatible con Drift (SQLite local).
   TransactionsTableCompanion toDrift() {
     return TransactionsTableCompanion.insert(
       id: id,
       timestamp: timestamp,
       type: type == TransactionType.inbound ? 'inbound' : 'outbound',
+      category: Value(category),
       description: Value(description),
+      userId: Value(userId),
       isSynced: Value(isSynced),
     );
   }
 
-  /// Convierte la lista de ítems de la transacción en entidades compatibles con Drift.
   static List<TransactionItemsTableCompanion> itemsToDrift(
     String txId,
     List<TransactionItem> items,

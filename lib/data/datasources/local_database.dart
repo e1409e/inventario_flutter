@@ -1,48 +1,26 @@
 import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 part 'local_database.g.dart';
 
-/// Tabla local para el respaldo del catálogo de productos.
-class ProductsTable extends Table {
-  TextColumn get id => text()();
-  TextColumn get name => text().withLength(min: 1, max: 100)();
-  TextColumn get unit => text()();
-  TextColumn get sku => text().nullable()();
-  RealColumn get minStock => real().withDefault(const Constant(5.0))();
-  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
-  BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}
-
-/// Tabla local para el respaldo del estado de existencias.
-class StockTable extends Table {
-  TextColumn get productId => text().references(ProductsTable, #id)();
-  RealColumn get currentQuantity => real()();
-  DateTimeColumn get lastUpdated => dateTime()();
-
-  @override
-  Set<Column> get primaryKey => {productId};
-}
-
-/// Tabla local para el archivo histórico de cabeceras de transacciones.
+/// Bóveda histórica local para transacciones purgadas de Turso (> 90 días).
 class TransactionsTable extends Table {
   TextColumn get id => text()();
   DateTimeColumn get timestamp => dateTime()();
   TextColumn get type => text()();
+  TextColumn get category =>
+      text().withDefault(const Constant('Sin Definir'))();
   TextColumn get description => text().nullable()();
-  BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
+  TextColumn get userId => text().nullable()();
+  BoolColumn get isSynced => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};
 }
 
-/// Tabla local para el archivo histórico de líneas de detalle por transacción.
 class TransactionItemsTable extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get transactionId => text().references(TransactionsTable, #id)();
@@ -51,17 +29,30 @@ class TransactionItemsTable extends Table {
   RealColumn get quantity => real()();
 }
 
-/// Motor de base de datos SQLite local administrado por Drift.
-/// Actúa como bóveda de almacenamiento histórico para registros depurados de la nube
-/// y como caché de contingencia de solo lectura.
-@DriftDatabase(
-  tables: [ProductsTable, StockTable, TransactionsTable, TransactionItemsTable],
-)
+@DriftDatabase(tables: [TransactionsTable, TransactionItemsTable])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase() : super(_openConnection());
 
+  /// Constructor útil para pruebas unitarias en memoria.
+  LocalDatabase.forTesting(super.e);
+
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(transactionsTable, transactionsTable.category);
+            await m.addColumn(transactionsTable, transactionsTable.userId);
+            await customStatement('DROP TABLE IF EXISTS stock_table');
+            await customStatement('DROP TABLE IF EXISTS products_table');
+          }
+        },
+      );
 }
 
 LazyDatabase _openConnection() {

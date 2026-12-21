@@ -1,21 +1,40 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import '../../core/entities/inventory_transaction.dart';
 import '../../core/entities/paginated_transactions.dart';
-import '../../core/utils/pdf_report_generator.dart';
 import '../../core/utils/excel_report_exporter.dart';
-import '../state/inventory_cubit.dart';
+import '../../core/utils/pdf_report_generator.dart';
+import '../state/transactions_cubit.dart';
+import 'app_theme.dart';
+import 'format_helpers.dart';
 
-class DailyReportSheet extends StatefulWidget {
-  const DailyReportSheet({super.key});
-
-  @override
-  State<DailyReportSheet> createState() => _DailyReportSheetState();
+Future<void> showDailyReportDialog(BuildContext context) {
+  return showDialog(
+    context: context,
+    builder: (_) => Dialog(
+      backgroundColor: AppColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: const DailyReportPanel(),
+      ),
+    ),
+  );
 }
 
-class _DailyReportSheetState extends State<DailyReportSheet> {
+class DailyReportPanel extends StatefulWidget {
+  const DailyReportPanel({super.key});
+
+  @override
+  State<DailyReportPanel> createState() => _DailyReportPanelState();
+}
+
+class _DailyReportPanelState extends State<DailyReportPanel> {
   DateTime _selectedDate = DateTime.now();
   bool _isLoading = true;
   String? _error;
@@ -39,59 +58,40 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
     });
 
     try {
-      final repo = context.read<InventoryCubit>().repository;
-
+      final cubit = context.read<TransactionsCubit>();
       final results = await Future.wait([
-        repo.getDailyMovementsSummary(
+        cubit.getDailySummary(
           date: _selectedDate,
           type: TransactionType.inbound,
           category: _selectedInboundCategory,
         ),
-        repo.getDailyMovementsSummary(
+        cubit.getDailySummary(
           date: _selectedDate,
           type: TransactionType.outbound,
           category: _selectedOutboundCategory,
         ),
       ]);
 
-      if (mounted) {
-        setState(() {
-          _inboundMovements = results[0];
-          _outboundMovements = results[1];
-          _isLoading = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _inboundMovements = results[0];
+        _outboundMovements = results[1];
+        _isLoading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showAppDatePicker(
+      context,
       initialDate: _selectedDate,
-      firstDate: DateTime(2023),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: Colors.blueAccent,
-              onPrimary: Colors.white,
-              surface: Color(0xFF1E1E1E),
-              onSurface: Colors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
-
     if (picked != null && picked != _selectedDate) {
       setState(() => _selectedDate = picked);
       await _loadDailyData();
@@ -101,13 +101,13 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
   Future<void> _exportPdf(TransactionType type) async {
     final isInbound = type == TransactionType.inbound;
     final data = isInbound ? _inboundMovements : _outboundMovements;
-    final category = isInbound
-        ? _selectedInboundCategory
-        : _selectedOutboundCategory;
+    final category =
+        isInbound ? _selectedInboundCategory : _selectedOutboundCategory;
 
     if (data.isEmpty) {
-      _showSnack(
-        "No hay registros para exportar con este filtro.",
+      showAppSnackBar(
+        context,
+        'No hay registros para exportar con este filtro.',
         isError: true,
       );
       return;
@@ -120,34 +120,33 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
         type: type,
         category: category,
       );
-
       final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
       final tipoStr = isInbound ? 'Entradas' : 'Salidas';
-      final catSuffix = category != null
-          ? '_${category.replaceAll(' ', '')}'
-          : '';
+      final catSuffix =
+          category != null ? '_${category.replaceAll(' ', '')}' : '';
 
-      if (mounted) {
-        await Printing.layoutPdf(
-          onLayout: (format) async => pdfBytes,
-          name: 'Reporte_$tipoStr${catSuffix}_$dateStr.pdf',
-        );
-      }
+      if (!mounted) return;
+      await Printing.layoutPdf(
+        onLayout: (format) async => pdfBytes,
+        name: 'Reporte_$tipoStr${catSuffix}_$dateStr.pdf',
+      );
     } catch (e) {
-      _showSnack("Error al generar PDF: $e", isError: true);
+      if (mounted) {
+        showAppSnackBar(context, 'Error al generar PDF: $e', isError: true);
+      }
     }
   }
 
   Future<void> _exportExcel(TransactionType type) async {
     final isInbound = type == TransactionType.inbound;
     final data = isInbound ? _inboundMovements : _outboundMovements;
-    final category = isInbound
-        ? _selectedInboundCategory
-        : _selectedOutboundCategory;
+    final category =
+        isInbound ? _selectedInboundCategory : _selectedOutboundCategory;
 
     if (data.isEmpty) {
-      _showSnack(
-        "No hay registros para exportar con este filtro.",
+      showAppSnackBar(
+        context,
+        'No hay registros para exportar con este filtro.',
         isError: true,
       );
       return;
@@ -156,25 +155,19 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
     try {
       final resultPath =
           await ExcelReportExporter.exportDailyMovementToExcelCsv(
-            movements: data,
-            reportDate: _selectedDate,
-            type: type,
-            category: category,
-          );
-      _showSnack("Archivo Excel (CSV) listo: $resultPath");
+        movements: data,
+        reportDate: _selectedDate,
+        type: type,
+        category: category,
+      );
+      if (mounted) {
+        showAppSnackBar(context, 'Excel (CSV) listo: $resultPath');
+      }
     } catch (e) {
-      _showSnack("Error al exportar Excel: $e", isError: true);
+      if (mounted) {
+        showAppSnackBar(context, 'Error al exportar Excel: $e', isError: true);
+      }
     }
-  }
-
-  void _showSnack(String msg, {bool isError = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg, style: const TextStyle(fontSize: 12)),
-        backgroundColor: isError ? Colors.redAccent : Colors.teal.shade700,
-      ),
-    );
   }
 
   @override
@@ -182,7 +175,7 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
     final formattedDate = DateFormat('dd/MM/yyyy').format(_selectedDate);
 
     return Padding(
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.all(20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,31 +187,31 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "REPORTES DIARIOS POR FLUJO",
+                    'REPORTES DIARIOS POR FLUJO',
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.0,
                     ),
                   ),
                   SizedBox(height: 2),
                   Text(
-                    "Filtra por fecha y por categoría específica",
+                    'Filtra por fecha operativa y categoría',
                     style: TextStyle(fontSize: 11, color: Colors.white54),
                   ),
                 ],
               ),
               IconButton(
-                icon: const Icon(Icons.close, size: 20),
+                icon: const Icon(Icons.close_rounded, size: 20),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
           ),
-          const Divider(color: Colors.white12, height: 24),
+          const Divider(height: 24),
           Row(
             children: [
               const Text(
-                "FECHA DEL REPORTE:",
+                'FECHA:',
                 style: TextStyle(
                   fontSize: 11,
                   fontFamily: 'monospace',
@@ -232,7 +225,7 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
                   icon: const Icon(
                     Icons.calendar_month_rounded,
                     size: 18,
-                    color: Colors.blueAccent,
+                    color: AppColors.primary,
                   ),
                   label: Text(
                     formattedDate,
@@ -242,34 +235,30 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
                       color: Colors.white,
                     ),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Colors.blueAccent),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           if (_isLoading)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 30),
+              padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_error != null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                "Error al consultar el día: $_error",
-                style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                'Error al consultar el día: $_error',
+                style: const TextStyle(color: AppColors.danger, fontSize: 12),
               ),
             )
           else ...[
-            _buildReportSectionCard(
-              title: "REPORTE DE ENTRADAS",
+            _buildSection(
+              title: 'REPORTE DE ENTRADAS',
               subtitle:
-                  "${_inboundMovements.length} productos (${_selectedInboundCategory ?? 'Todas las categorías'})",
-              color: Colors.greenAccent,
+                  '${_inboundMovements.length} productos (${_selectedInboundCategory ?? 'Todas'})',
+              color: AppColors.inbound,
               icon: Icons.arrow_downward_rounded,
               categories: TransactionCategories.inboundCategories,
               selectedCategory: _selectedInboundCategory,
@@ -277,16 +266,16 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
                 setState(() => _selectedInboundCategory = val);
                 _loadDailyData();
               },
-              items: _inboundMovements,
-              onPdfTap: () => _exportPdf(TransactionType.inbound),
-              onExcelTap: () => _exportExcel(TransactionType.inbound),
+              hasData: _inboundMovements.isNotEmpty,
+              onPdf: () => _exportPdf(TransactionType.inbound),
+              onExcel: () => _exportExcel(TransactionType.inbound),
             ),
-            const SizedBox(height: 14),
-            _buildReportSectionCard(
-              title: "REPORTE DE SALIDAS",
+            const SizedBox(height: 12),
+            _buildSection(
+              title: 'REPORTE DE SALIDAS',
               subtitle:
-                  "${_outboundMovements.length} productos (${_selectedOutboundCategory ?? 'Todas las categorías'})",
-              color: Colors.orangeAccent,
+                  '${_outboundMovements.length} productos (${_selectedOutboundCategory ?? 'Todas'})',
+              color: AppColors.outbound,
               icon: Icons.arrow_upward_rounded,
               categories: TransactionCategories.outboundCategories,
               selectedCategory: _selectedOutboundCategory,
@@ -294,18 +283,17 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
                 setState(() => _selectedOutboundCategory = val);
                 _loadDailyData();
               },
-              items: _outboundMovements,
-              onPdfTap: () => _exportPdf(TransactionType.outbound),
-              onExcelTap: () => _exportExcel(TransactionType.outbound),
+              hasData: _outboundMovements.isNotEmpty,
+              onPdf: () => _exportPdf(TransactionType.outbound),
+              onExcel: () => _exportExcel(TransactionType.outbound),
             ),
           ],
-          const SizedBox(height: 10),
         ],
       ),
     );
   }
 
-  Widget _buildReportSectionCard({
+  Widget _buildSection({
     required String title,
     required String subtitle,
     required Color color,
@@ -313,29 +301,26 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
     required List<String> categories,
     required String? selectedCategory,
     required ValueChanged<String?> onCategoryChanged,
-    required List<DailyProductMovement> items,
-    required VoidCallback onPdfTap,
-    required VoidCallback onExcelTap,
+    required bool hasData,
+    required VoidCallback onPdf,
+    required VoidCallback onExcel,
   }) {
-    final bool hasData = items.isNotEmpty;
-
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF161616),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: hasData ? color.withValues(alpha: 0.35) : Colors.white10,
+          color: hasData ? color.withValues(alpha: 0.4) : AppColors.border,
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               CircleAvatar(
                 radius: 16,
-                backgroundColor: color.withValues(alpha: 0.12),
+                backgroundColor: color.withValues(alpha: 0.14),
                 child: Icon(icon, color: color, size: 18),
               ),
               const SizedBox(width: 10),
@@ -347,9 +332,8 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
                       title,
                       style: TextStyle(
                         color: color,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        letterSpacing: 0.8,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
                       ),
                     ),
                     Text(
@@ -365,7 +349,7 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
               DropdownButtonHideUnderline(
                 child: DropdownButton<String?>(
                   value: selectedCategory,
-                  dropdownColor: const Color(0xFF262626),
+                  dropdownColor: AppColors.input,
                   style: const TextStyle(
                     fontSize: 11,
                     fontFamily: 'monospace',
@@ -374,7 +358,7 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text("TODAS"),
+                      child: Text('TODAS'),
                     ),
                     ...categories.map(
                       (c) => DropdownMenuItem<String?>(
@@ -393,42 +377,33 @@ class _DailyReportSheetState extends State<DailyReportSheet> {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: hasData ? onPdfTap : null,
+                  onPressed: hasData ? onPdf : null,
                   icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
                   label: const Text(
-                    "PDF / IMPRIMIR",
+                    'PDF / IMPRIMIR',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.redAccent.withValues(alpha: 0.85),
+                    backgroundColor: AppColors.danger,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: Colors.white10,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: hasData ? onExcelTap : null,
+                  onPressed: hasData ? onExcel : null,
                   icon: const Icon(Icons.table_view_rounded, size: 16),
                   label: const Text(
-                    "EXCEL (CSV)",
+                    'EXCEL (CSV)',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.greenAccent,
+                    foregroundColor: AppColors.inbound,
                     side: BorderSide(
                       color: hasData
-                          ? Colors.greenAccent.withValues(alpha: 0.6)
-                          : Colors.white10,
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                          ? AppColors.inbound.withValues(alpha: 0.6)
+                          : AppColors.border,
                     ),
                   ),
                 ),
