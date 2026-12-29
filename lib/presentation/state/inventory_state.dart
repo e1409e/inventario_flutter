@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 import '../../../core/entities/product.dart';
 import '../../../core/entities/stock_status.dart';
 
-/// Estado base para la gestión del inventario y catálogo maestro.
 abstract class InventoryState extends Equatable {
   const InventoryState();
 
@@ -10,29 +9,57 @@ abstract class InventoryState extends Equatable {
   List<Object?> get props => [];
 }
 
-/// Estado emitido durante la carga inicial o sincronización de datos.
 class InventoryLoading extends InventoryState {}
 
-/// Estado emitido cuando el catálogo y las existencias están disponibles en memoria.
 class InventoryLoaded extends InventoryState {
   final List<Product> products;
   final List<StockStatus> stockList;
-  final String? errorMessage;
+  final DateTime lastSyncedAt;
+  final bool isSyncing;
+  final String? actionMessage;
+  final bool isActionError;
 
   const InventoryLoaded({
     required this.products,
     required this.stockList,
-    this.errorMessage,
+    required this.lastSyncedAt,
+    this.isSyncing = false,
+    this.actionMessage,
+    this.isActionError = false,
   });
 
+  InventoryLoaded copyWith({
+    List<Product>? products,
+    List<StockStatus>? stockList,
+    DateTime? lastSyncedAt,
+    bool? isSyncing,
+    String? actionMessage,
+    bool? isActionError,
+    bool clearMessage = false,
+  }) {
+    return InventoryLoaded(
+      products: products ?? this.products,
+      stockList: stockList ?? this.stockList,
+      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      isSyncing: isSyncing ?? this.isSyncing,
+      actionMessage: clearMessage ? null : (actionMessage ?? this.actionMessage),
+      isActionError: clearMessage ? false : (isActionError ?? this.isActionError),
+    );
+  }
+
   @override
-  List<Object?> get props => [products, stockList, errorMessage];
+  List<Object?> get props => [
+        products,
+        stockList,
+        lastSyncedAt,
+        isSyncing,
+        actionMessage,
+        isActionError,
+      ];
 }
 
-/// Estado emitido cuando ocurre una excepción crítica en la capa de datos.
 class InventoryError extends InventoryState {
   final String message;
-
   const InventoryError(this.message);
 
   @override
