@@ -48,7 +48,7 @@ class PdfReportGenerator {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      "REPORTE DE ÍTEMS DE STOCK - TRIPLE AAA",
+                      "REPORTE DE ÍTEMS DE STOCK - INVENTARIO",
                       style: pw.TextStyle(
                         fontSize: 14,
                         fontWeight: pw.FontWeight.bold,
@@ -57,7 +57,7 @@ class PdfReportGenerator {
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
-                      "Triple AAA Food Distribution",
+                      "Inventario demo local",
                       style: pw.TextStyle(
                         fontSize: 10,
                         fontWeight: pw.FontWeight.bold,
@@ -130,7 +130,7 @@ class PdfReportGenerator {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  "Generado el: $dateStr // TRIPLE AAA WAREHOUSE SYSTEM",
+                  "Generado el: $dateStr // INVENTARIO DEMO LOCAL",
                   style: pw.TextStyle(
                     fontSize: 7,
                     color: PdfColors.grey700,
@@ -162,8 +162,8 @@ class PdfReportGenerator {
     final isInbound = type == TransactionType.inbound;
 
     final reportTitle = isInbound
-        ? "REPORTE DIARIO DE ENTRADAS - TRIPLE AAA"
-        : "REPORTE DIARIO DE SALIDAS - TRIPLE AAA";
+        ? "REPORTE DIARIO DE ENTRADAS - DEMO"
+        : "REPORTE DIARIO DE SALIDAS - DEMO";
 
     final quantityHeader = isInbound ? "TOTAL ENTRADA" : "TOTAL SALIDA";
     final accentColor = isInbound ? PdfColors.teal900 : PdfColors.deepOrange900;
@@ -214,7 +214,7 @@ class PdfReportGenerator {
                     ),
                     pw.SizedBox(height: 2),
                     pw.Text(
-                      "Triple AAA Food Distribution",
+                      "Inventario demo",
                       style: pw.TextStyle(
                         fontSize: 10,
                         fontWeight: pw.FontWeight.bold,
@@ -324,7 +324,7 @@ class PdfReportGenerator {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  "Generado el: $generatedDateStr // TRIPLE AAA WAREHOUSE SYSTEM",
+                  "Generado el: $generatedDateStr // INVENTARIO DEMO SYSTEM",
                   style: pw.TextStyle(
                     fontSize: 7,
                     color: PdfColors.grey700,

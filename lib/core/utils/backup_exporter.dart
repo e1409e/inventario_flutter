@@ -72,7 +72,7 @@ class BackupExporter {
     if (exportExcel) {
       final buffer = StringBuffer();
       buffer.writeln(
-        "TRIPLE AAA FOOD DISTRIBUTION - RESPALDO HISTORICO (ANTERIOR AL $cutoffStr)",
+        "INVENTARIO - RESPALDO HISTORICO (ANTERIOR AL $cutoffStr)",
       );
       buffer.writeln("TRANSACCIONES RESPALDADAS:;${transactions.length}");
       buffer.writeln("");
@@ -101,7 +101,7 @@ class BackupExporter {
 
       final utf8Bytes = utf8.encode(buffer.toString());
       final csvBytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8Bytes]);
-      final csvFileName = 'Respaldo_Turso_$stamp.csv';
+      final csvFileName = 'Respaldo_$stamp.csv';
 
       if (baseDir != null) {
         final path = p.join(baseDir.path, csvFileName);
@@ -137,7 +137,7 @@ class BackupExporter {
           margin: const pw.EdgeInsets.all(30),
           build: (context) => [
             pw.Text(
-              "RESPALDO HISTÓRICO DE AUDITORÍA - TRIPLE AAA",
+              "RESPALDO HISTÓRICO DE AUDITORÍA - INVENTARIO",
               style: pw.TextStyle(
                 fontSize: 13,
                 fontWeight: pw.FontWeight.bold,
@@ -175,7 +175,7 @@ class BackupExporter {
       );
 
       final pdfBytes = await pdf.save();
-      final pdfFileName = 'Respaldo_Turso_$stamp.pdf';
+      final pdfFileName = 'Respaldo_$stamp.pdf';
 
       if (baseDir != null) {
         final path = p.join(baseDir.path, pdfFileName);

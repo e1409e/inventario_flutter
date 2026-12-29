@@ -240,7 +240,7 @@ class _DesktopShellState extends State<DesktopShell> with WidgetsBindingObserver
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TRIPLE AAA',
+                        'INVENTARIO',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
@@ -248,7 +248,7 @@ class _DesktopShellState extends State<DesktopShell> with WidgetsBindingObserver
                         ),
                       ),
                       Text(
-                        'WAREHOUSE v1.1',
+                        'DEMO LOCAL',
                         style: TextStyle(
                           fontSize: 10,
                           fontFamily: 'monospace',
@@ -529,8 +529,8 @@ class _DesktopShellState extends State<DesktopShell> with WidgetsBindingObserver
                   const SizedBox(width: 8),
                   Text(
                     hasError
-                        ? 'ATENCIÓN EN ÚLTIMA OPERACIÓN REMOTA'
-                        : 'TURSO CLOUD CONECTADO  •  BÓVEDA HISTÓRICA LOCAL ACTIVA',
+                        ? 'ATENCIÓN EN ÚLTIMA OPERACIÓN'
+                        : 'MODO LOCAL DEMO  •  BASE DE DATOS EN ESTE EQUIPO',
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
