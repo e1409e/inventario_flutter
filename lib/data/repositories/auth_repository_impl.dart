@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/entities/app_user.dart';
 import '../../core/repositories/auth_repository.dart';
 import '../datasources/remote_datasource.dart';
+import '../../core/utils/pin_hasher.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final RemoteDataSource remoteDataSource;
@@ -37,7 +38,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String userId,
     required String pin,
   }) async {
-    final pinHash = TursoDataSource.hashPin(pin);
+    final pinHash = PinHasher.hashPin(pin);
     final row = await remoteDataSource.verifyUserPin(userId, pinHash);
     if (row == null) return null;
     return _mapUser(row);
@@ -56,7 +57,7 @@ class AuthRepositoryImpl implements AuthRepository {
     await remoteDataSource.upsertUser({
       'id': id,
       'name': name.trim(),
-      'pin_hash': TursoDataSource.hashPin(pin),
+      'pin_hash': PinHasher.hashPin(pin),
       'role': roleStr,
       'is_active': true,
       'created_at': now.toIso8601String(),
@@ -87,7 +88,7 @@ class AuthRepositoryImpl implements AuthRepository {
       'id': userId,
       'name': (name ?? existing.name).trim(),
       if (newPin != null && newPin.isNotEmpty)
-        'pin_hash': TursoDataSource.hashPin(newPin),
+        'pin_hash': PinHasher.hashPin(newPin),
       'role': effectiveRole == UserRole.admin ? 'admin' : 'operador',
       'is_active': isActive ?? existing.isActive,
     });

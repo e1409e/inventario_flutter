@@ -12,7 +12,6 @@ dependencies:
   cupertino_icons: ^1.0.8
 
   # Persistencia remota (Turso / libSQL) y bóveda local (Drift / SQLite)
-  libsql_dart: ^0.9.0+0.9.30
   drift: ^2.33.0
   sqlite3_flutter_libs: ^0.6.0+eol
 
@@ -20,8 +19,6 @@ dependencies:
   flutter_bloc: ^9.1.1
   equatable: ^2.0.8
   get_it: ^9.2.1
-  flutter_dotenv: ^6.0.1
-
   # Utilidades y generación de reportes
   path_provider: ^2.1.5
   path: ^1.9.1
@@ -31,6 +28,7 @@ dependencies:
   printing: ^5.14.3
   crypto: ^3.0.8
   material_ui: ^0.0.1
+  sqlite3: ^3.5.2
 
 dev_dependencies:
   flutter_test:
@@ -44,5 +42,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    - .env
+ # assets:
+  #  - .env

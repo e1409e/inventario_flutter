@@ -163,7 +163,7 @@ class _UserSelectorScreenState extends State<UserSelectorScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'TRIPLE AAA | WAREHOUSE',
+              'INVENTARIO | DEMO LOCAL',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -193,7 +193,7 @@ class _UserSelectorScreenState extends State<UserSelectorScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              error ?? 'No hay usuarios activos registrados en Turso.',
+              error ?? 'No hay usuarios activos registrados.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70, fontSize: 13),
             ),

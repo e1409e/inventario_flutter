@@ -17,7 +17,7 @@ class InsufficientStockException implements Exception {
     final reqStr = requested % 1 == 0
         ? requested.toStringAsFixed(0)
         : requested.toStringAsFixed(2);
-    return "Stock insuficiente en Turso para '$productName' (Disponible: $availStr, Solicitado: $reqStr)";
+    return "Stock insuficiente en inventario para '$productName' (Disponible: $availStr, Solicitado: $reqStr)";
   }
 }
 

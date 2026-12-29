@@ -25,7 +25,7 @@ class ExcelReportExporter {
     final buffer = StringBuffer();
 
     // Encabezado informativo
-    buffer.writeln("TRIPLE AAA FOOD DISTRIBUTION - REPORTE DIARIO DE $tipoStr");
+    buffer.writeln("INVENTARIO - REPORTE DIARIO DE $tipoStr");
     buffer.writeln("FECHA OPERATIVA:;$dateDisplayStr");
     buffer.writeln("CATEGORIA:;${(category ?? 'TODAS').toUpperCase()}");
     buffer.writeln("PRODUCTOS MOVILIZADOS:;${movements.length}");
@@ -52,7 +52,7 @@ class ExcelReportExporter {
     final utf8Bytes = utf8.encode(buffer.toString());
     final bytesWithBom = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8Bytes]);
 
-    final fileName = "Reporte_${tipoStr}_TripleAAA_$dateFileStr.csv";
+    final fileName = "Reporte_${tipoStr}_Inventario_$dateFileStr.csv";
 
     // En Escritorio (Windows / Linux) guardamos directamente en Descargas o Documentos
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {

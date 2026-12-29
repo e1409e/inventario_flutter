@@ -1,0 +1,48 @@
+name: Build Demo Local (Windows x64)
+
+on:
+  push:
+    tags:
+      - 'demo-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-demo:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Verificar que no exista .env ni referencia en assets
+        shell: bash
+        run: |
+          if [ -f .env ]; then
+            echo "::error::Se detectó un archivo .env en el repositorio. Elimínalo antes de compilar la demo."
+            exit 1
+          fi
+          if grep -qE '^[[:space:]]*-[[:space:]]+\.env([[:space:]]|$)' pubspec.yaml; then
+            echo "::error::pubspec.yaml todavía incluye .env en assets."
+            exit 1
+          fi
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Instalar dependencias y compilar Windows (release)
+        run: |
+          flutter pub get
+          flutter build windows --release
+
+      - name: Subir paquete Windows (.zip listo para descargar)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Inventario-Pro-Demo-Local-Windows-x64
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 30
